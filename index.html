@@ -1,0 +1,822 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0b0d10">
+<title>Guidage vidéo DSA50</title>
+<style>
+/*
+VOICE  outil de terrain : direct, lisible d'un coup d'œil, bras tendu, en atelier
+IDEA   le guide de prise de vue panoramique du téléphone, appliqué à la roue
+PICTURE une bande qui se remplit avec une flèche à garder sur la ligne ; un schéma par passage
+COLOUR noir viseur, blanc, vert OK #22d37f, orange #ffb020, rouge #ff4d4d
+LAYOUT consignes → carte de passage → viseur épuré (bandeau d'alerte, bande, bouton rec)
+*/
+:root{--bg:#0b0d10;--ink:#f4f6f8;--mute:#9aa3ad;--ok:#22d37f;--warn:#ffb020;--bad:#ff4d4d;--panel:rgba(11,13,16,.76);--card:#151a20;--line:rgba(255,255,255,.12)}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);font:16px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;overflow:hidden}
+button,input,select{font:inherit;color:inherit}
+button{min-height:44px;border-radius:12px;border:1px solid rgba(255,255,255,.18);background:rgba(255,255,255,.08);padding:0 14px;cursor:pointer}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--ok);outline-offset:2px}
+button.primary{background:var(--ok);color:#04140b;border:0;font-weight:700}
+button.on{background:#fff;color:#000;font-weight:700}
+.screen{position:fixed;inset:0;display:none}
+.screen.on{display:block}
+.page{overflow:auto;padding:max(24px,env(safe-area-inset-top)) 20px 40px}
+.page .wrap{max-width:560px;margin:0 auto}
+h1{font-size:30px;line-height:1.08;margin:8px 0 8px;text-wrap:balance}
+h2{font-size:19px;margin:26px 0 10px}
+.lead{color:var(--mute);margin:0 0 18px}
+label{display:block;font-size:14px;color:var(--mute);margin:14px 0 6px}
+textarea{width:100%;font-size:16px;border-radius:12px;border:1px solid rgba(255,255,255,.2);background:var(--card);padding:10px 12px;color:inherit;font-family:inherit}
+input,select{width:100%;min-height:48px;font-size:16px;border-radius:12px;border:1px solid rgba(255,255,255,.2);background:var(--card);padding:0 12px}
+.row{display:flex;gap:10px;flex-wrap:wrap;margin-top:22px}
+.row>*{flex:1 1 160px}
+.note{font-size:13px;color:var(--mute);margin-top:14px}
+.err{color:var(--bad);margin-top:14px}
+.resume{background:rgba(34,211,127,.12);border:1px solid var(--ok);border-radius:14px;padding:12px 14px;margin:6px 0 16px}
+.chk{display:flex;align-items:center;gap:10px;margin:14px 0;color:var(--ink);font-size:15px}
+.chk input{width:22px;min-height:22px;flex:none}
+.rules{display:grid;gap:10px;margin:0;padding:0;list-style:none}
+.rules li{background:var(--card);border-radius:14px;padding:12px 14px;display:grid;grid-template-columns:28px 1fr;gap:10px;align-items:start}
+.rules b{display:block}
+.rules .k{width:28px;height:28px;border-radius:50%;background:rgba(34,211,127,.18);color:var(--ok);display:grid;place-items:center;font-weight:800;font-size:14px}
+.passes{display:grid;gap:10px}
+.pass{background:var(--card);border-radius:14px;padding:12px;display:grid;grid-template-columns:96px 1fr;gap:12px;align-items:center}
+.pass svg{width:96px;height:72px}
+.pass b{display:block;margin-bottom:2px}
+.pass span{color:var(--mute);font-size:14px}
+table{width:100%;border-collapse:collapse;font-size:14px;margin:8px 0}
+th,td{text-align:left;padding:8px 6px;border-bottom:1px solid var(--line);vertical-align:top}
+td.n,th.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.msg{font-weight:700;white-space:nowrap}
+.msg.w{color:var(--warn)}.msg.b{color:var(--bad)}
+/* viseur */
+#cam{background:#000}
+#video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+#overlay{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+#status{position:absolute;left:50%;transform:translateX(-50%);top:max(10px,env(safe-area-inset-top));max-width:calc(100% - 20px);padding:6px 14px;border-radius:999px;font-weight:700;font-size:15px;text-align:center;background:var(--panel);border:1.5px solid var(--mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#status.ok{border-color:var(--ok);color:var(--ok)}
+#status.warn{border-color:var(--warn);color:var(--warn)}
+#status.bad{border-color:var(--bad);color:#fff;background:rgba(160,20,20,.85)}
+#rec{position:absolute;right:max(10px,env(safe-area-inset-right));top:calc(max(10px,env(safe-area-inset-top)) + 44px);font-size:14px;font-weight:700;padding:6px 10px;border-radius:10px;background:var(--panel);display:none}
+#rec.on{display:block;color:var(--bad)}
+#tl{position:absolute;left:max(10px,env(safe-area-inset-left));top:calc(max(10px,env(safe-area-inset-top)) + 44px);display:flex;gap:6px}
+#tl button{min-height:36px;font-size:13px;padding:0 10px;background:var(--panel)}
+#btnTorch.on{background:#fff}
+#gauges{display:none;position:absolute;left:max(10px,env(safe-area-inset-left));top:calc(max(10px,env(safe-area-inset-top)) + 88px);width:150px;gap:8px;background:var(--panel);padding:10px;border-radius:14px;font-size:12px}
+body.expert #gauges{display:grid}
+.g .t{display:flex;justify-content:space-between}
+.g .bar{height:7px;border-radius:4px;background:rgba(255,255,255,.15);overflow:hidden;margin-top:3px}
+.g .bar i{display:block;height:100%;width:0;background:var(--ok)}
+#bottom{position:absolute;left:0;right:0;bottom:0;padding:10px max(10px,env(safe-area-inset-right)) max(10px,env(safe-area-inset-bottom)) max(10px,env(safe-area-inset-left));background:linear-gradient(transparent,rgba(0,0,0,.88) 28%)}
+#pano{display:block;width:100%;height:62px;margin-bottom:4px}
+#hint{font-size:16px;font-weight:600;margin:0 0 8px;text-shadow:0 1px 3px #000}
+#chips{display:flex;gap:6px;overflow-x:auto;padding-bottom:6px}
+#chips button{flex:none;min-height:36px;padding:0 10px;font-size:13px;border-radius:10px}
+#chips button.done{background:rgba(34,211,127,.25);border-color:var(--ok)}
+#chips button.cur{background:#fff;color:#000;font-weight:700}
+#info{font-size:12px;color:var(--mute);margin:0 0 6px}
+#ctrl{display:flex;gap:8px;align-items:center}
+#ctrl .sp{flex:1}
+#ctrl button:not(#btnRec){white-space:nowrap;padding:0 12px}
+#btnRec{width:64px;height:64px;border-radius:50%;border:4px solid #fff;background:var(--bad);padding:0;flex:none}
+#btnRec.on{border-radius:16px;background:#fff;border-color:var(--bad)}
+body.libre #chips,body.libre #pano,body.libre #btnRedo,body.libre #btnBlade,body.libre #passBlock,body.libre .pc{display:none}
+#btnBlade{display:none}
+body.blades #btnBlade{display:inline-block}
+/* carte de passage */
+#card{position:absolute;inset:0;display:none;align-items:center;justify-content:center;background:rgba(0,0,0,.72);padding:20px;z-index:5}
+#card.on{display:flex}
+#card .box{background:var(--card);border-radius:18px;padding:18px;max-width:420px;width:100%}
+#card .tag{color:var(--ok);font-weight:800;font-size:13px}
+#card h2{margin:4px 0 10px;font-size:24px}
+#card svg{width:100%;height:150px;display:block;margin:4px 0 10px}
+#card ul{margin:0 0 14px;padding-left:20px}
+#card li{margin:4px 0}
+/* panneaux */
+.sheet{position:fixed;inset:0;background:rgba(0,0,0,.6);display:none;align-items:flex-end;justify-content:center;z-index:10}
+.sheet.on{display:flex}
+.sheet .box{background:var(--card);width:100%;max-width:560px;max-height:88vh;overflow:auto;border-radius:18px 18px 0 0;padding:18px 18px max(18px,env(safe-area-inset-bottom))}
+.sheet h2{margin:0 0 10px}
+.set{display:grid;grid-template-columns:1fr auto;gap:4px 10px;align-items:center;margin:10px 0}
+.set input[type=range]{grid-column:1/-1;min-height:30px;padding:0}
+.set output{font-variant-numeric:tabular-nums}
+/* bilan */
+#verdict{font-size:40px;font-weight:900;line-height:1.05;margin:6px 0 8px}
+#verdict.ok{color:var(--ok)}#verdict.bad{color:var(--bad)}
+.pres{display:grid;gap:8px}
+.pres div{background:var(--card);border-radius:12px;padding:10px 12px}
+.cells{display:flex;gap:2px;margin:6px 0 4px}
+.cells i{flex:1;height:10px;border-radius:2px;background:#39414a}
+.cells i.g{background:var(--ok)}.cells i.r{background:var(--bad)}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+
+<!-- 1. accueil -->
+<section id="home" class="screen page on" aria-label="Accueil">
+ <div class="wrap">
+  <h1>Guidage vidéo – roues DSA50</h1>
+  <p class="note ver" style="margin:0 0 10px"></p>
+  <div id="resume" class="resume" hidden><b id="resumeTxt"></b><div class="row" style="margin-top:10px"><button class="primary" id="btnResume">Reprendre cette roue</button><button id="btnDiscard">Effacer et commencer une nouvelle</button></div></div>
+  <p class="lead">L'appli guide la vidéo de la roue en 4 passages, comme une photo panoramique : une bande se remplit, une flèche à garder sur la ligne, et des alertes en cas de mouvement trop rapide, de flou ou d'ombre.</p>
+  <label for="serial">Numéro de la roue</label>
+  <input id="serial" autocomplete="off" placeholder="ex. 4521-07">
+  <label for="state">État connu</label>
+  <select id="state">
+   <option value="inconnu">Inconnu</option>
+   <option value="saine">Jugée saine</option>
+   <option value="defaut">Défaut connu</option>
+   <option value="reformee">Réformée</option>
+  </select>
+  <label for="defect">Défaut connu et où (si connu)</label>
+  <input id="defect" autocomplete="off" placeholder="ex. fissure aube 4, jonction côté moyeu">
+  <label for="op">Opérateur</label>
+  <input id="op" autocomplete="off">
+  <label for="mark">Repère de départ sur la roue</label>
+  <input id="mark" autocomplete="off" placeholder="ex. rivet métallique sur l'anneau">
+  <label class="chk"><input type="checkbox" id="optDirty"> Dépôts ou salissures visibles sur la roue</label>
+  <label class="chk"><input type="checkbox" id="optLibre"> Mode libre : filmer sans les passages, juste avec les alertes (pour essayer)</label>
+  <div class="row"><button class="primary" id="btnGuide">Continuer</button></div>
+ </div>
+</section>
+
+<!-- 2. consignes -->
+<section id="guide" class="screen page" aria-label="Avant de filmer">
+ <div class="wrap">
+  <h1>Avant de filmer</h1>
+  <p class="lead">Deux minutes à lire une fois. L'appli rappelle ensuite chaque consigne au bon moment.</p>
+  <h2>Le geste</h2>
+  <ul class="rules">
+   <li><span class="k">1</span><div><b>Bouger lentement, comme pour un panorama</b>Si l'appli affiche « Ralentir », ralentir : au-delà, l'image devient floue.</div></li>
+   <li><span class="k">2</span><div><b>Garder la flèche sur la ligne</b>Tenir le téléphone à la même hauteur pendant tout le tour.</div></li>
+   <li><span class="k">3</span><div><b>Filmer de près, à 20–40 cm</b>Assez près pour voir les détails, assez loin pour que l'image reste nette.</div></li>
+   <li><span class="k">4</span><div><b>Ne rien laisser d'autre dans l'image</b>Pas de main, pas d'outil ; tenir le téléphone en portrait.</div></li>
+   <li><span class="k">5</span><div><b>Partir toujours du repère</b>Chaque tour commence face au repère choisi (rivet, masselotte, inscription) : c'est le 0°. L'aube la plus proche du repère est l'aube 1.</div></li>
+   <li><span class="k">6</span><div><b>Faire plusieurs vidéos courtes, pas une longue</b>Arrêter la vidéo à chaque changement de côté ou de passage, puis relancer : ce qui est validé est gardé. Idéalement une vidéo par passage, moins de 1 min 30.</div></li>
+  </ul>
+  <h2>La roue</h2>
+  <ul class="rules">
+   <li><span class="k">R</span><div><b>Poser la roue en hauteur</b>Sur une caisse ou une table, avec la place d'en faire le tour, et un fond uni derrière (carton) plutôt que l'atelier.</div></li>
+   <li><span class="k">S</span><div><b>Dépoussiérer à sec</b>Chiffon sec, sans produit. S'il reste des dépôts, cocher « dépôts visibles » à l'accueil : l'analyse ne les prendra pas pour des défauts.</div></li>
+  </ul>
+  <h2>La lumière</h2>
+  <ul class="rules">
+   <li><span class="k">A</span><div><b>Se placer face à la lumière ou de côté</b>Jamais dos à la lumière : sinon l'ombre du filmeur tombe sur la roue.</div></li>
+   <li><span class="k">B</span><div><b>Lampe torche (option)</b>Elle éclaire exactement ce que voit la caméra et fait disparaître l'ombre du téléphone. Si elle crée un reflet, changer un peu d'angle.</div></li>
+   <li><span class="k">C</span><div><b>Si l'ombre persiste</b>Se déplacer autour de la roue pour avoir la lumière de face, ou utiliser une petite lampe LED à pince.</div></li>
+  </ul>
+  <label class="chk"><input type="checkbox" id="optTorch"> Allumer la lampe torche en ouvrant la caméra</label>
+  <h2>Les 4 passages</h2>
+  <div class="passes" id="passList"></div>
+  <h2>Si l'appli affiche…</h2>
+  <table><tbody>
+   <tr><td class="msg b">Trop rapide</td><td>Ralentir nettement ; repasser sur la partie ratée.</td></tr>
+   <tr><td class="msg b">Flou</td><td>S'arrêter une seconde ; reculer un peu en cas de trop grande proximité.</td></tr>
+   <tr><td class="msg w">Ralentir</td><td>Aller un peu moins vite : la partie ne se valide pas tant que le mouvement est rapide.</td></tr>
+   <tr><td class="msg w">Monter / Baisser</td><td>Remettre la flèche sur la ligne.</td></tr>
+   <tr><td class="msg w">Ombre ?</td><td>Changer de côté par rapport à la lumière, ou allumer la lampe.</td></tr>
+   <tr><td class="msg w">Reflet</td><td>Incliner un peu le téléphone.</td></tr>
+   <tr><td class="msg w">Trop sombre</td><td>Allumer la lampe ou se rapprocher d'une source de lumière.</td></tr>
+  </tbody></table>
+  <div class="row"><button id="btnGuideBack">Retour</button><button class="primary" id="btnStart">Compris, filmer</button></div>
+  <p class="err" id="homeErr" role="alert"></p>
+  <p class="note">La caméra ne s'ouvre qu'en https. Les vidéos restent sur le téléphone : rien n'est envoyé. Pour essayer sans roue, n'importe quel objet fait l'affaire.</p>
+ </div>
+</section>
+
+<!-- 3. viseur -->
+<section id="cam" class="screen" aria-label="Viseur">
+ <video id="video" playsinline muted autoplay></video>
+ <svg id="overlay" aria-hidden="true"></svg>
+ <div id="status" role="status">Préparation…</div>
+ <div id="rec">● REC 0:00</div>
+ <div id="tl"><button id="btnTorch" aria-pressed="false">Lampe</button><button id="btnSettings">Réglages</button></div>
+ <div id="gauges">
+  <div class="g"><div class="t"><span>Netteté</span><b id="vSharp">–</b></div><div class="bar"><i id="bSharp"></i></div></div>
+  <div class="g"><div class="t"><span>Vitesse</span><b id="vSpeed">–</b></div><div class="bar"><i id="bSpeed"></i></div></div>
+  <div class="g"><div class="t"><span>Lumière</span><b id="vLum">–</b></div><div class="bar"><i id="bLum"></i></div></div>
+  <div class="g"><div class="t"><span>Reflet</span><b id="vRefl">–</b></div></div>
+ </div>
+ <div id="bottom">
+  <svg id="pano" aria-hidden="true"></svg>
+  <p id="hint"></p>
+  <div id="chips" role="tablist" aria-label="Passages"></div>
+  <p id="info"></p>
+  <div id="ctrl">
+   <button id="btnRedo">Refaire</button>
+   <button id="btnBlade">Aube OK</button>
+   <div class="sp"></div>
+   <button id="btnFinish">Terminer</button>
+   <button id="btnRec" aria-label="Démarrer une vidéo"></button>
+  </div>
+ </div>
+ <div id="card" role="dialog" aria-modal="true" aria-labelledby="cardTitle">
+  <div class="box">
+   <div class="tag" id="cardTag"></div>
+   <h2 id="cardTitle"></h2>
+   <div id="cardSvg"></div>
+   <ul id="cardList"></ul>
+   <button class="primary" id="btnCard" style="width:100%">C'est parti</button>
+  </div>
+ </div>
+</section>
+
+<!-- 4. bilan -->
+<section id="end" class="screen page" aria-label="Bilan">
+ <div class="wrap">
+  <p class="lead" id="endWheel"></p>
+  <p class="note ver" style="margin:-12px 0 8px"></p>
+  <div id="verdict"></div>
+  <p id="verdictWhy"></p>
+  <div id="passBlock"><h2>Passages</h2><div class="pres" id="endPasses"></div></div>
+  <h2>Votre avis (test)</h2>
+  <div class="fb">
+   <label for="fbClear">Les consignes étaient-elles claires ?</label>
+   <select id="fbClear"><option value="">–</option><option>Oui</option><option>Moyennement</option><option>Non</option></select>
+   <label for="fbHard">Passage le plus difficile</label>
+   <select id="fbHard"><option value="">–</option><option>Entrée d'air</option><option>Aubes</option><option>Périphérie</option><option>Face arrière</option><option>Aucun</option></select>
+   <label for="fbNote">Remarque libre</label>
+   <textarea id="fbNote" rows="3" placeholder="Ce qui a gêné, ce qui manque…"></textarea>
+   <p class="note">Ces réponses sont ajoutées au journal (CSV) envoyé avec les vidéos.</p>
+  </div>
+  <h2>Vidéos</h2>
+  <table><thead><tr><th>Vidéo</th><th class="pc">Passage</th><th class="n">Durée</th><th class="n">Image bonne</th><th></th></tr></thead><tbody id="endClips"></tbody></table>
+  <div class="row">
+   <button class="primary" id="btnShare">Envoyer les vidéos + le journal</button>
+   <button id="btnCsv">Télécharger le journal qualité (CSV)</button>
+   <button id="btnBack">Revenir à la caméra</button>
+  </div>
+  <div class="row"><button id="btnNew">Nouvelle roue</button></div>
+  <p class="note">Les vidéos restent gardées dans l'appli tant qu'on ne lance pas une nouvelle roue : on peut fermer la page et revenir.</p>
+  <p class="note">Garde les vidéos et le CSV ensemble dans un dossier <code>roue_&lt;numéro&gt;</code>. Le CSV dit, 5 fois par seconde, quel passage et quelle partie de la roue on filmait, et si l'image était bonne.</p>
+ </div>
+</section>
+
+<div class="sheet" id="sheet" role="dialog" aria-modal="true" aria-labelledby="setTitle">
+ <div class="box">
+  <h2 id="setTitle">Réglages</h2>
+  <label class="chk"><input type="checkbox" id="optExpert"> Afficher les mesures</label>
+  <label class="chk"><input type="checkbox" id="optVoice"> Annonces vocales (« ralentir », « flou »…)</label>
+  <label class="chk"><input type="checkbox" id="optShadow" checked> Signaler les ombres</label>
+  <div id="sets"></div>
+  <p class="note">Mesures en direct : <span id="live"></span></p>
+  <div class="row"><button id="btnCalib">Recalibrer la netteté</button><button id="btnDefaults">Valeurs par défaut</button><button class="primary" id="btnClose">Fermer</button></div>
+ </div>
+</div>
+
+<script>
+{
+const $ = id => document.getElementById(id);
+const VERSION = 'v0.5 · 30/11/2026';
+for (const e of document.querySelectorAll('.ver')) e.textContent = 'Version ' + VERSION;
+
+/* ---------- schémas ---------- */
+const SV = {
+ top: '<svg viewBox="0 0 120 90"><ellipse cx="60" cy="50" rx="40" ry="26" fill="none" stroke="#9aa3ad" stroke-width="3"/><ellipse cx="60" cy="50" rx="27" ry="17" fill="none" stroke="#9aa3ad" stroke-width="2"/><circle cx="60" cy="50" r="6" fill="#9aa3ad"/><path d="M22 30 A46 32 0 0 1 98 30" fill="none" stroke="#22d37f" stroke-width="3"/><path d="M98 30 l-9 -2 l5 8 z" fill="#22d37f"/><rect x="52" y="4" width="16" height="12" rx="3" fill="#f4f6f8"/></svg>',
+ blades: '<svg viewBox="0 0 120 90"><rect x="38" y="8" width="44" height="74" rx="4" fill="none" stroke="#9aa3ad" stroke-width="3"/><g stroke="#9aa3ad" stroke-width="2"><line x1="42" y1="24" x2="78" y2="20"/><line x1="42" y1="44" x2="78" y2="40"/><line x1="42" y1="64" x2="78" y2="60"/></g><rect x="40" y="26" width="40" height="16" fill="rgba(34,211,127,.3)" stroke="#22d37f" stroke-width="2"/><path d="M92 20 A30 30 0 0 1 92 70" fill="none" stroke="#22d37f" stroke-width="3"/><path d="M92 70 l-7 -4 l8 -4 z" fill="#22d37f"/><rect x="6" y="28" width="14" height="22" rx="3" fill="#f4f6f8"/></svg>',
+ rim: '<svg viewBox="0 0 120 90"><ellipse cx="60" cy="40" rx="44" ry="16" fill="none" stroke="#9aa3ad" stroke-width="3"/><path d="M16 40 v20 a44 16 0 0 0 88 0 v-20" fill="none" stroke="#9aa3ad" stroke-width="3"/><g stroke="#9aa3ad" stroke-width="2"><line x1="30" y1="52" x2="30" y2="70"/><line x1="48" y1="55" x2="48" y2="74"/><line x1="66" y1="55" x2="66" y2="75"/><line x1="84" y1="53" x2="84" y2="72"/></g><path d="M16 82 A44 10 0 0 0 104 82" fill="none" stroke="#22d37f" stroke-width="3"/><path d="M104 82 l-9 2 l4 -8 z" fill="#22d37f"/></svg>',
+ back: '<svg viewBox="0 0 120 90"><ellipse cx="60" cy="50" rx="40" ry="26" fill="#2a3038" stroke="#9aa3ad" stroke-width="3"/><ellipse cx="60" cy="50" rx="12" ry="8" fill="none" stroke="#f4f6f8" stroke-width="2"/><path d="M22 30 A46 32 0 0 1 98 30" fill="none" stroke="#22d37f" stroke-width="3"/><path d="M98 30 l-9 -2 l5 8 z" fill="#22d37f"/><rect x="52" y="4" width="16" height="12" rx="3" fill="#f4f6f8"/></svg>'};
+
+/* ---------- les 4 passages ---------- */
+const PASSES = [
+ {id:'P1', short:'Entrée d\'air', kind:'tour', cells:36, svg:'top',
+  sub:'Au-dessus de la roue, on fait le tour de l\'ouverture.',
+  hint:'Viser dans l\'entrée d\'air et faire lentement le tour de la roue.',
+  steps:['Roue posée, entrée d\'air vers le haut.','Téléphone au-dessus, à 20–40 cm, incliné vers l\'intérieur (aubes, cône, moyeu).','Faire le tour lentement, flèche sur la ligne.']},
+ {id:'P2', short:'Aubes', kind:'blades', cells:11, svg:'blades',
+  sub:'Téléphone immobile, on tourne la roue d\'une aube à la fois.',
+  hint:'Une aube dans le cadre vert. Tourner la roue d\'une aube, puis s\'arrêter 1 s.',
+  steps:['Roue de côté, une aube bien dans le cadre vert, à 20–40 cm.','Tenir le téléphone immobile ; faire tourner la roue à la main, toujours dans le même sens.','Après chaque aube, arrêter la roue 1 s : bip = aube validée. Mains hors du cadre.']},
+ {id:'P3', short:'Périphérie', kind:'tour', cells:36, svg:'rim',
+  sub:'On longe le bord : jonctions des aubes avec l\'anneau et le cône.',
+  hint:'Longer lentement le bord de la roue : jonctions des aubes bien visibles.',
+  steps:['Téléphone face au bord de la roue, à 20–30 cm.','Faire le tour en gardant les jonctions des aubes au centre de l\'image.','Flèche sur la ligne : même hauteur tout le tour.']},
+ {id:'P4', short:'Face arrière', kind:'tour', cells:36, svg:'back',
+  sub:'Roue retournée, on fait le tour du cône.',
+  hint:'Roue retournée : faire lentement le tour du cône et du moyeu.',
+  steps:['Retourner la roue : côté cône vers le haut.','Téléphone au-dessus, à 20–40 cm, incliné vers le cône.','Faire le tour lentement, flèche sur la ligne.']}];
+$('passList').innerHTML = PASSES.map((p, k) => '<div class="pass">' + SV[p.svg] + '<div><b>' + (k+1) + '. ' + p.short + '</b><span>' + p.sub + '</span></div></div>').join('');
+
+
+/* ---------- sauvegarde automatique sur le téléphone (IndexedDB) ---------- */
+const store = {
+  db:null, lastSave:0, warned:false,
+  open() { return this.db ? Promise.resolve(this.db) : new Promise((res, rej) => { try {
+    const r = indexedDB.open('dsa50', 1);
+    r.onupgradeneeded = () => { r.result.createObjectStore('kv'); r.result.createObjectStore('chunks'); };
+    r.onsuccess = () => { this.db = r.result; res(this.db); }; r.onerror = () => rej(r.error); } catch (e) { rej(e); } }); },
+  async run(name, mode, fn) {
+    const db = await this.open();
+    return new Promise((res, rej) => { const tx = db.transaction(name, mode), out = fn(tx.objectStore(name)); tx.oncomplete = () => res(out && out.result); tx.onerror = tx.onabort = () => rej(tx.error); });
+  },
+  fail(e) { if (!this.warned) { this.warned = true; setMsg('Sauvegarde impossible (mémoire pleine ?) : enregistrer les vidéos'); } },
+  putChunk(n, i, blob) { if (!S.sid) return; this.run('chunks', 'readwrite', st => st.put(blob, S.sid + '|' + String(n).padStart(3, '0') + '|' + String(i).padStart(5, '0'))).catch(e => this.fail(e)); },
+  dropChunks(n) { const k = S.sid + '|' + String(n).padStart(3, '0') + '|'; this.run('chunks', 'readwrite', st => st.delete(IDBKeyRange.bound(k, k + '￿'))).catch(() => {}); },
+  putClip(c) { return this.run('kv', 'readwrite', st => st.put({n:c.n, name:c.name, blob:c.blob, mime:c.mime, ext:c.ext, dur:c.dur, good:c.good, tot:c.tot, passes:[...c.passes]}, 'clip|' + S.sid + '|' + String(c.n).padStart(3, '0'))).catch(e => this.fail(e)); },
+  saveState() {
+    if (!S.sid) return; this.lastSave = performance.now();
+    const st = {sid:S.sid, feedback:S.feedback, wheel:S.wheel, libre:S.libre, cur:S.cur, refs:S.refs, log:S.log, torch:S.torch, saved:Date.now(),
+      T:S.T.map(t => ({seg:Array.from(t.seg), goodMs:Array.from(t.goodMs), done:t.done, started:t.started, blade:t.blade}))};
+    this.run('kv', 'readwrite', s2 => s2.put(st, 'session')).catch(e => this.fail(e));
+  },
+  async load() {
+    const st = await this.run('kv', 'readonly', s2 => s2.get('session')); if (!st) return null;
+    const k = 'clip|' + st.sid + '|', clips = [];
+    await this.run('kv', 'readonly', s2 => { const r = s2.openCursor(IDBKeyRange.bound(k, k + '￿')); r.onsuccess = () => { const c = r.result; if (c) { clips.push(c.value); c.continue(); } }; return null; });
+    // vidéos interrompues (page fermée pendant l'enregistrement) : on recolle les morceaux
+    const parts = {}, kc = st.sid + '|';
+    await this.run('chunks', 'readonly', s2 => { const r = s2.openCursor(IDBKeyRange.bound(kc, kc + '￿')); r.onsuccess = () => { const c = r.result; if (c) { const n = +c.key.split('|')[1]; (parts[n] = parts[n] || []).push(c.value); c.continue(); } }; return null; });
+    for (const n of Object.keys(parts)) if (!clips.some(c => c.n === +n)) {
+      const blob = new Blob(parts[n], {type:parts[n][0].type || 'video/mp4'}), ext = blob.type.includes('webm') ? 'webm' : 'mp4';
+      clips.push({n:+n, name:'roue_' + safe(st.wheel.serial) + '_video' + String(n).padStart(2, '0') + '_interrompue.' + ext, blob, mime:blob.type, ext, dur:0, good:0, tot:0, passes:[]});
+    }
+    clips.sort((a, b) => a.n - b.n);
+    return {st, clips};
+  },
+  clearAll() { this.run('kv', 'readwrite', s2 => s2.clear()).catch(() => {}); this.run('chunks', 'readwrite', s2 => s2.clear()).catch(() => {}); }
+};
+try { navigator.storage && navigator.storage.persist && navigator.storage.persist(); } catch (e) {}
+let saved = null;
+store.load().then(r => {
+  if (!r || (!r.clips.length && !r.st.log.length)) return;
+  saved = r;
+  const done = r.st.T.filter(t => t.done).length, when = new Date(r.st.saved);
+  $('resumeTxt').textContent = 'Roue ' + r.st.wheel.serial + ' en cours : ' + r.clips.length + ' vidéo' + (r.clips.length > 1 ? 's' : '') + (r.st.libre ? '' : ', ' + done + '/4 passages') + ' (' + when.toLocaleDateString('fr-FR') + ' ' + when.toLocaleTimeString('fr-FR', {hour:'2-digit', minute:'2-digit'}) + ').';
+  $('resume').hidden = false;
+}).catch(() => {});
+$('btnResume').onclick = () => {
+  const {st, clips} = saved;
+  if (st.feedback) { S.feedback = st.feedback; $('fbClear').value = st.feedback.clear || ''; $('fbHard').value = st.feedback.hard || ''; $('fbNote').value = st.feedback.note || ''; }
+  Object.assign(S, {sid:st.sid, wheel:st.wheel, libre:st.libre, cur:st.cur, refs:st.refs || {}, log:st.log || []});
+  S.T = PASSES.map((p, k) => { const t = newPass(p), o = st.T[k]; if (o) { t.seg = Uint8Array.from(o.seg); t.goodMs = Float32Array.from(o.goodMs); t.done = o.done; t.blade = o.blade; t.started = false; } return t; });
+  S.clips = clips.map(c => Object.assign({}, c, {passes:new Set(c.passes), url:URL.createObjectURL(c.blob)}));
+  $('serial').value = st.wheel.serial; $('resume').hidden = true;
+  setMsg('Roue reprise : reprendre le tour au même point de départ');
+  renderEnd();
+};
+$('btnDiscard').onclick = () => { store.clearAll(); saved = null; $('resume').hidden = true; };
+
+/* ---------- réglages ---------- */
+const DEF = {slow:35, fast:60, slowDeg:15, fastDeg:30, tiltTol:12, blur:0.55, segMs:300, bladeMs:800, dark:35, bright:215, refl:15, shadow:0.45};
+const SETS = [
+ ['slow','« Ralentir » si l\'image défile à plus de','%/s',10,100,5],
+ ['fast','« Trop rapide » au-delà de','%/s',20,150,5],
+ ['slowDeg','« Ralentir » si on tourne autour de la roue à plus de','°/s',5,40,1],
+ ['fastDeg','« Trop rapide » au-delà de','°/s',10,80,1],
+ ['tiltTol','Flèche hors de la ligne au-delà de','°',4,30,1],
+ ['blur','Flou si netteté < … × la référence','×',0.2,0.9,0.05],
+ ['segMs','Image bonne pendant … pour valider 10° du tour','ms',100,1500,50],
+ ['bladeMs','Arrêt sur une aube pour la valider','ms',300,2000,100],
+ ['dark','Trop sombre si luminosité <','/255',10,120,5],
+ ['bright','Trop clair si luminosité >','/255',150,250,5],
+ ['refl','Reflet si grandes zones saturées >','%',2,40,1],
+ ['shadow','Ombre si une zone < … × la médiane','×',0.2,0.8,0.05]];
+let P = {...DEF};
+try { Object.assign(P, JSON.parse(localStorage.getItem('dsa50.set3') || '{}')); } catch (e) {}
+const saveP = () => { try { localStorage.setItem('dsa50.set3', JSON.stringify(P)); } catch (e) {} };
+
+/* ---------- état ---------- */
+const newPass = p => ({seg:new Uint8Array(p.cells), goodMs:new Float32Array(p.cells), theta0:null, elev0:null, done:false, started:false, blade:0, moved:1, stillMs:0, seen:false});
+const S = {wheel:{}, libre:false, cur:0, T:PASSES.map(newPass), clips:[], log:[], rec:null, recStart:0, clip:null,
+  refs:{}, ref:null, refLive:null, win:[], calib:null, lastT:0, stream:null, voiceT:0, lastMsg:'', lastLog:0, torch:false};
+const m = {tilt:null, sharp:0, ratio:null, speed:0, dxF:0, dyF:0, gyro:null, ang:0, lum:0, refl:0, shadow:false, status:'ok', msg:'', ok:false};
+const pass = () => PASSES[S.cur], PT = () => S.T[S.cur];
+
+/* ---------- capteurs ---------- */
+const O = {theta:null, az:null, elev:null, src:'aucun', lastEv:0, prevTheta:null, prevT:0};
+function onOrient(e) {
+  if (e.alpha == null) return;
+  const d2r = Math.PI/180, a = e.alpha*d2r, b = (e.beta||0)*d2r, g = (e.gamma||0)*d2r;
+  const cA = Math.cos(a), sA = Math.sin(a), cB = Math.cos(b), sB = Math.sin(b), cG = Math.cos(g), sG = Math.sin(g);
+  let vx = -(cG*sA*sB + cA*sG), vy = -(sA*sG - cA*cG*sB); // visée de la caméra arrière
+  if (Math.hypot(vx, vy) < 0.25) { vx = -cB*sA; vy = cA*cB; }
+  const az = Math.atan2(vx, vy) / d2r;
+  O.elev = Math.asin(Math.max(-1, Math.min(1, -cB*cG))) / d2r;
+  if (O.az != null) { let d = az - O.az; d = ((d + 540) % 360) - 180; O.theta += d; } else O.theta = 0;
+  O.az = az; O.lastEv = performance.now(); O.src = 'gyroscope';
+}
+function askSensors() {
+  try {
+    const goM = () => addEventListener('devicemotion', e => { const r = e.rotationRate; if (!r) return; const v = Math.hypot(r.alpha||0, r.beta||0, r.gamma||0); m.gyro = m.gyro == null ? v : m.gyro*0.7 + v*0.3; });
+    const goO = () => addEventListener('deviceorientation', onOrient);
+    if (typeof DeviceMotionEvent !== 'undefined' && DeviceMotionEvent.requestPermission) DeviceMotionEvent.requestPermission().then(s => { if (s === 'granted') goM(); }).catch(() => {}); else goM();
+    if (typeof DeviceOrientationEvent !== 'undefined' && DeviceOrientationEvent.requestPermission) DeviceOrientationEvent.requestPermission().then(s => { if (s === 'granted') goO(); }).catch(() => {}); else goO();
+  } catch (e) {}
+}
+const gyroLive = () => performance.now() - O.lastEv < 1000;
+let imgTheta = 0;
+const theta = () => gyroLive() ? O.theta : imgTheta;
+
+/* ---------- navigation ---------- */
+function show(id) { for (const s of document.querySelectorAll('.screen')) s.classList.toggle('on', s.id === id); }
+$('btnGuide').onclick = () => {
+  S.wheel = {serial:$('serial').value.trim() || 'sans_numero', state:$('state').value, defect:$('defect').value.trim(), op:$('op').value.trim(), mark:$('mark').value.trim(), dirty:$('optDirty').checked};
+  S.libre = $('optLibre').checked; S.sid = Date.now().toString(36);
+  if (S.libre) openCam(); else { show('guide'); $('guide').scrollTop = 0; }
+};
+$('btnGuideBack').onclick = () => show('home');
+$('btnStart').onclick = openCam;
+
+/* ---------- caméra ---------- */
+const video = $('video');
+async function openCam() {
+  $('homeErr').textContent = '';
+  askSensors();
+  document.body.classList.toggle('libre', S.libre);
+  if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) { $('homeErr').textContent = "Caméra indisponible : ouvrir la page en https dans Safari ou Chrome."; show('guide'); return; }
+  if (!S.stream) {
+    try { S.stream = await navigator.mediaDevices.getUserMedia({audio:false, video:{facingMode:{ideal:'environment'}, width:{ideal:1920}, height:{ideal:1080}, frameRate:{ideal:30}}}); }
+    catch (e) { $('homeErr').textContent = "Accès caméra refusé ou impossible (" + e.name + "). Autoriser la caméra pour ce site et réessayer."; show(S.libre ? 'home' : 'guide'); return; }
+    video.srcObject = S.stream;
+    await video.play().catch(() => {});
+  }
+  wakeLock(); show('cam');
+  if ($('optTorch').checked) setTorch(true);
+  syncRef(); buildUI(); if (!S.libre) openCard();
+  if (!loopOn) loop();
+}
+let lock = null;
+async function wakeLock() { try { lock = await navigator.wakeLock.request('screen'); } catch (e) {} }
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && S.stream) wakeLock(); });
+
+/* ---------- lampe torche (option) ---------- */
+async function setTorch(on) {
+  const tr = S.stream && S.stream.getVideoTracks()[0];
+  try { await tr.applyConstraints({advanced:[{torch:on}]}); S.torch = on; }
+  catch (e) { S.torch = false; if (on) setMsg('Lampe non disponible sur ce téléphone'); }
+  $('btnTorch').classList.toggle('on', S.torch); $('btnTorch').setAttribute('aria-pressed', S.torch);
+  $('btnTorch').textContent = S.torch ? 'Lampe allumée' : 'Lampe';
+  logRow(S.torch ? 'lampe_on' : 'lampe_off');
+}
+$('btnTorch').onclick = () => setTorch(!S.torch);
+
+/* ---------- carte de consigne avant chaque passage ---------- */
+function openCard() {
+  const p = pass(), k = S.cur;
+  $('cardTag').textContent = 'Passage ' + (k+1) + '/4';
+  $('cardTitle').textContent = p.short;
+  $('cardSvg').innerHTML = SV[p.svg];
+  const mk = S.wheel.mark ? ' (' + S.wheel.mark + ')' : '';
+  const first = p.kind === 'blades' ? 'Aube 1 = l\'aube la plus proche du repère' + mk + '.' : 'Démarrer face au repère' + mk + ' : c\'est le 0° du tour.';
+  $('cardList').innerHTML = [first].concat(p.steps).concat(['Changement de côté : arrêter la vidéo, se déplacer, relancer. Plusieurs vidéos courtes valent mieux qu\'une longue.']).map(s => '<li>' + s + '</li>').join('');
+  $('card').classList.add('on'); PT().seen = true;
+}
+$('btnCard').onclick = () => $('card').classList.remove('on');
+
+function geom() { const W = innerWidth, H = innerHeight, R = 0.36 * Math.min(W, H); return {W, H, cx:W/2, cy:H/2 - Math.min(50, H*0.06), R}; }
+
+/* ---------- position dans le passage ---------- */
+function tourPos() { const T = PT(); if (pass().kind !== 'tour' || T.theta0 == null) return null; return ((theta() - T.theta0) % 360 + 360) % 360; }
+function startPassHere() { const T = PT(); T.started = true; setTimeout(() => logRow('depart_repere'), 0); T.theta0 = theta(); T.elev0 = gyroLive() ? O.elev : null; }
+function tiltDev() { const T = PT(); return !S.libre && pass().kind === 'tour' && gyroLive() && T.elev0 != null && O.elev != null ? O.elev - T.elev0 : null; }
+
+/* ---------- viseur : zone analysée + cadre ---------- */
+function drawOverlay() {
+  const g = geom(), svg = $('overlay'); svg.setAttribute('viewBox', '0 0 '+g.W+' '+g.H);
+  const col = m.status === 'bad' ? '#ff4d4d' : m.status === 'warn' ? '#ffb020' : '#22d37f';
+  let h = '';
+  if (!S.libre && pass().kind === 'blades') {
+    const w = g.W*0.86, hh = Math.min(g.H*0.22, w*0.45), x = g.cx - w/2, y = g.cy - hh/2;
+    h += '<rect x="'+x+'" y="'+y+'" width="'+w+'" height="'+hh+'" rx="10" fill="none" stroke="'+col+'" stroke-width="4"/>';
+    h += '<text x="'+g.cx+'" y="'+(y-10)+'" fill="#fff" font-size="15" font-weight="700" text-anchor="middle">Aube '+Math.min(11, PT().blade+1)+' dans le cadre</text>';
+  } else {
+    h += '<circle cx="'+g.cx+'" cy="'+g.cy+'" r="'+g.R+'" fill="none" stroke="'+col+'" stroke-width="3" stroke-dasharray="12 8"/>';
+  }
+  h += '<path d="M'+(g.cx-10)+' '+g.cy+'h20M'+g.cx+' '+(g.cy-10)+'v20" stroke="rgba(255,255,255,.8)" stroke-width="1.5"/>';
+  svg.innerHTML = h;
+}
+addEventListener('resize', drawOverlay);
+
+/* ---------- bande façon panorama ---------- */
+function drawPano() {
+  if (S.libre) return;
+  const el = $('pano'), W = el.clientWidth || 300, H = 62, mid = 31, pad = 14, w = W - 2*pad, p = pass(), T = PT(), n = p.cells;
+  const col = m.status === 'bad' ? '#ff4d4d' : m.status === 'warn' ? '#ffb020' : '#22d37f';
+  let h = '<rect x="'+pad+'" y="'+(mid-10)+'" width="'+w+'" height="20" rx="10" fill="rgba(255,255,255,.12)"/>';
+  for (let i = 0; i < n; i++) {
+    const x = pad + w*i/n;
+    if (T.seg[i]) h += '<rect x="'+x.toFixed(1)+'" y="'+(mid-10)+'" width="'+(w/n+0.6).toFixed(1)+'" height="20" fill="'+(T.seg[i] === 1 ? '#22d37f' : '#ff4d4d')+'"/>';
+    if (p.kind === 'blades') {
+      if (i) h += '<line x1="'+x.toFixed(1)+'" y1="'+(mid-10)+'" x2="'+x.toFixed(1)+'" y2="'+(mid+10)+'" stroke="#0b0d10" stroke-width="2"/>';
+      h += '<text x="'+(x + w/n/2).toFixed(1)+'" y="'+(mid+4)+'" fill="'+(T.seg[i] ? '#04140b' : 'rgba(255,255,255,.7)')+'" font-size="11" font-weight="700" text-anchor="middle">'+(i+1)+'</text>';
+    }
+  }
+  if (p.kind === 'tour') h += '<line x1="'+pad+'" y1="'+mid+'" x2="'+(pad+w)+'" y2="'+mid+'" stroke="#fff" stroke-width="2"/>';
+  let pos = null;
+  if (p.kind === 'tour') { const a = tourPos(); if (a != null) pos = a / 360; }
+  else if (T.started) pos = (Math.min(T.blade, n - 1) + 0.5) / n;
+  if (pos != null) {
+    const x = pad + w*pos, dy = m.tilt == null ? 0 : Math.max(-1, Math.min(1, -m.tilt / (P.tiltTol*1.5))) * (mid - 7), y = mid + dy;
+    h += p.kind === 'tour'
+      ? '<path d="M'+(x+11).toFixed(1)+' '+y.toFixed(1)+' L'+(x-7).toFixed(1)+' '+(y-10).toFixed(1)+' L'+(x-7).toFixed(1)+' '+(y+10).toFixed(1)+' Z" fill="'+col+'" stroke="#fff" stroke-width="2"/>'
+      : '<path d="M'+x.toFixed(1)+' '+(mid+14)+' l-8 12 h16 z" fill="'+col+'" stroke="#fff" stroke-width="2"/>';
+  }
+  if (p.kind === 'blades' && T.started && !T.done) {
+    const f = Math.min(1, T.stillMs / P.bladeMs);
+    if (f > 0) h += '<rect x="'+pad+'" y="'+(H-4)+'" width="'+(w*f).toFixed(1)+'" height="4" rx="2" fill="#22d37f"/>';
+  }
+  el.setAttribute('viewBox', '0 0 '+W+' '+H); el.innerHTML = h;
+}
+
+function buildUI() {
+  document.body.classList.toggle('blades', !S.libre && pass().kind === 'blades');
+  $('chips').innerHTML = PASSES.map((p, k) => { const T = S.T[k], n = T.seg.reduce((a, v) => a + (v === 1), 0);
+    return '<button role="tab" data-k="'+k+'" class="'+(k===S.cur?'cur ':'')+(T.done?'done':'')+'" aria-selected="'+(k===S.cur)+'">'+(T.done?'✓ ':(k+1)+'. ')+p.short+' · '+Math.round(100*n/p.cells)+' %</button>'; }).join('');
+  const T = PT();
+  $('hint').textContent = S.libre ? "Garder l'objet dans le cercle et bouger lentement. Le bouton rouge lance ou arrête une vidéo."
+    : !T.started && S.rec ? 'Passage suivant : ' + pass().short + '. Arrêter la vidéo, se mettre en place, puis relancer.'
+    : !T.started ? (pass().kind === 'blades' ? 'Aube 1 (la plus proche du repère) dans le cadre, puis bouton rouge.' : 'Se placer face au repère, puis bouton rouge.') : pass().hint;
+  const n = S.clips.length + (S.rec ? 1 : 0);
+  $('info').textContent = n + ' vidéo' + (n > 1 ? 's' : '') + (S.libre ? '' : ' · capteur : ' + (gyroLive() ? 'gyroscope' : 'image'));
+  drawOverlay(); drawPano();
+}
+$('chips').addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return;
+  S.cur = +b.dataset.k; syncRef(); buildUI(); if (!S.rec) openCard();
+});
+$('btnRedo').onclick = () => { S.T[S.cur] = newPass(pass()); if (S.rec) startPassHere(); logRow('passage_recommence'); syncRef(); buildUI(); };
+$('btnBlade').onclick = () => { if (!S.rec) { setMsg('Démarrer une vidéo pour valider une aube'); return; } validateBlade(true); };
+
+/* ---------- progression ---------- */
+function validateBlade(manual) {
+  const T = PT(); if (T.done) return;
+  T.seg[T.blade] = 1; logRow('aube_' + (T.blade + 1) + (manual ? '_manuelle' : '')); T.blade++; T.moved = 0; T.stillMs = 0; beep();
+  try { navigator.vibrate && navigator.vibrate(50); } catch (e) {}
+  if (T.blade >= pass().cells) passDone(); else buildUI();
+}
+function passDone() {
+  const T = PT(); T.done = true; store.saveState(); logRow('passage_complet'); beep(); beep(1320); try { navigator.vibrate && navigator.vibrate([80, 60, 80]); } catch (e) {}
+  const next = S.T.findIndex(x => !x.done);
+  setMsg(next < 0 ? 'Les 4 passages sont faits : arrêter puis Terminer.' : pass().short + ' ✓ – arrêter la vidéo, puis passage ' + (next+1));
+  if (next >= 0) { S.cur = next; syncRef(); }
+  buildUI();
+}
+function trackPath(dt) {
+  if (S.libre || !S.rec) return;
+  const T = PT(), p = pass(); if (!T.started || T.done) return;
+  if (p.kind === 'tour') {
+    const pos = tourPos(); if (pos == null) return;
+    const i = Math.min(p.cells - 1, Math.floor(pos / (360 / p.cells)));
+    if (m.ok) { T.goodMs[i] += dt; if (T.goodMs[i] >= P.segMs) T.seg[i] = 1; }
+    else if (T.seg[i] === 0 && m.status === 'bad') T.seg[i] = 2;
+    if (T.seg.every(v => v === 1)) passDone();
+  } else {
+    // aubes : un mouvement (roue tournée ou téléphone déplacé), puis un arrêt net = aube validée
+    T.moved += Math.hypot(m.dxF, m.dyF) + (gyroLive() ? Math.abs(theta() - (T.lastTh ?? theta())) / 40 : 0);
+    T.lastTh = theta();
+    const still = m.speed < P.slow * 0.4 && (m.gyro == null || m.gyro < 20);
+    if ((T.moved >= 0.3 || T.blade === 0) && still && m.ok) { T.stillMs += dt; if (T.stillMs >= P.bladeMs) validateBlade(false); }
+    else T.stillMs = Math.max(0, T.stillMs - dt);
+  }
+}
+
+/* ---------- analyse image ---------- */
+const AW = 200;
+const cv = document.createElement('canvas'), cx2 = cv.getContext('2d', {willReadFrequently:true});
+let prevCol = null, prevRow = null, prevT = 0;
+function analyse(t) {
+  const vw = video.videoWidth, vh = video.videoHeight; if (!vw) return false;
+  const g = geom(), sc = Math.max(g.W / vw, g.H / vh), sx = (vw - g.W / sc) / 2, sy = (vh - g.H / sc) / 2;
+  const rx = sx + (g.cx - g.R) / sc, ry = sy + (g.cy - g.R) / sc, rs = 2 * g.R / sc, N = AW;
+  cv.width = N; cv.height = N; cx2.drawImage(video, rx, ry, rs, rs, 0, 0, N, N);
+  const d = cx2.getImageData(0, 0, N, N).data, gray = new Float32Array(N * N);
+  for (let i = 0, j = 0; i < gray.length; i++, j += 4) gray[i] = 0.299*d[j] + 0.587*d[j+1] + 0.114*d[j+2];
+  let s = 0, s2 = 0, n = 0, lum = 0, blob = 0;
+  const cells = new Float32Array(9), cellN = new Float32Array(9);
+  for (let y = 1; y < N - 1; y++) for (let x = 1; x < N - 1; x++) {
+    const i = y * N + x, v = gray[i];
+    const L = 4*v - gray[i-1] - gray[i+1] - gray[i-N] - gray[i+N];
+    s += L; s2 += L*L; n++; lum += v;
+    // reflet = grandes zones blanches (le pixel et ses 4 voisins saturés), pas les points brillants du tissage
+    if (v >= 245 && gray[i-1] >= 245 && gray[i+1] >= 245 && gray[i-N] >= 245 && gray[i+N] >= 245) blob++;
+    const k = Math.min(2, (3*y/N)|0) * 3 + Math.min(2, (3*x/N)|0); cells[k] += v; cellN[k]++;
+  }
+  const lap = s2/n - (s/n)*(s/n); lum /= n;
+  const cm = []; for (let k = 0; k < 9; k++) cm.push(cells[k] / cellN[k]);
+  cm.sort((a, b) => a - b); const med = cm[4];
+  const shadow = med > 35 && cm[0] < P.shadow * med;
+  const col = new Float32Array(N), row = new Float32Array(N);
+  for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) { const v = gray[y*N+x]; col[x] += v; row[y] += v; }
+  norm(col); norm(row);
+  let speed = 0, dxF = 0, dyF = 0;
+  if (prevCol && t > prevT) {
+    const dt = (t - prevT) / 1000, dx = bestShift(prevCol, col, 40), dy = bestShift(prevRow, row, 40);
+    dxF = dx / N; dyF = dy / N;
+    speed = 100 * Math.hypot(dx, dy) / N / dt; // % de la zone analysée par seconde (calé sur les vidéos d'atelier)
+    imgTheta -= dxF * 40;
+  }
+  prevCol = col; prevRow = row; prevT = t;
+  const a = 0.45;
+  m.sharp = m.sharp ? m.sharp*(1-a) + lap*a : lap;
+  m.speed = m.speed*(1-a) + speed*a; m.dxF = dxF; m.dyF = dyF;
+  m.lum = lum; m.refl = 100 * blob / n; m.shadow = shadow;
+  // référence de netteté qui suit le contenu : 80e centile des 5 dernières secondes filmées lentement
+  if (S.ref && !S.calib) { if (speed < P.slow) { S.win.push(lap); if (S.win.length > 60) S.win.shift(); }
+    if (S.win.length >= 12) { const w = [...S.win].sort((x, y) => x - y); S.refLive = Math.max(S.ref * 0.35, w[Math.floor(w.length * 0.8)]); } }
+  const R0 = S.refLive || S.ref;
+  m.ratio = R0 ? m.sharp / R0 : null;
+  const th = theta();
+  if (O.prevTheta != null && t > O.prevT) m.ang = m.ang*0.6 + 0.4*Math.abs(th - O.prevTheta) / ((t - O.prevT) / 1000);
+  O.prevTheta = th; O.prevT = t;
+  if (S.calib) { if (speed < P.slow) S.calib.push(lap); if (t - S.calib.t0 > 1500 && S.calib.length >= 8) endCalib(); }
+  return true;
+}
+function norm(a) { let mu = 0; for (const v of a) mu += v; mu /= a.length; let sd = 0; for (let i = 0; i < a.length; i++) { a[i] -= mu; sd += a[i]*a[i]; } sd = Math.sqrt(sd / a.length) || 1; for (let i = 0; i < a.length; i++) a[i] /= sd; }
+function bestShift(a, b, max) {
+  let best = 0, bv = -Infinity;
+  for (let k = -max; k <= max; k++) { let v = 0, n = 0; for (let i = Math.max(0, -k); i < a.length && i + k < b.length; i++) { v += a[i] * b[i + k]; n++; } v /= n; if (v > bv) { bv = v; best = k; } }
+  return best;
+}
+
+/* ---------- calibration de la netteté (une par passage) ---------- */
+const viewKey = () => S.libre ? 'libre' : pass().id;
+function syncRef() { S.win = []; S.refLive = null; S.ref = S.refs[viewKey()] || null; if (!S.ref && S.rec && !S.calib && (S.libre || PT().started)) startCalib(); }
+function startCalib() { S.calib = []; S.calib.t0 = performance.now(); setMsg('Calibration : tenir le téléphone immobile 2 s…'); }
+function endCalib() { const a = S.calib.sort((x, y) => x - y); S.ref = a[a.length >> 1]; S.refs[viewKey()] = S.ref; S.calib = null; S.win = []; S.refLive = null; logRow('calibration'); setMsg('Calibré, c\'est parti.'); }
+$('btnCalib').onclick = () => { delete S.refs[viewKey()]; startCalib(); $('sheet').classList.remove('on'); };
+
+/* ---------- jugement ---------- */
+let msgT = 0, msgTxt = '';
+function setMsg(t) { msgTxt = t; msgT = performance.now() + 2500; }
+function judge() {
+  const iss = [], useAng = !S.libre && pass().kind === 'tour' && gyroLive();
+  if (m.speed > P.fast || (useAng && m.ang > P.fastDeg)) iss.push(['bad', 'Trop rapide – ralentir']);
+  else if (m.speed > P.slow || (useAng && m.ang > P.slowDeg)) iss.push(['warn', 'Ralentir']);
+  m.tilt = tiltDev();
+  if (m.tilt != null && S.rec && Math.abs(m.tilt) > P.tiltTol) iss.push(['warn', m.tilt > 0 ? 'Baisser le téléphone – flèche sur la ligne' : 'Monter le téléphone – flèche sur la ligne']);
+  if (m.ratio != null && m.ratio < P.blur) iss.push(['bad', 'Flou – s\'arrêter une seconde']);
+  if (m.lum < P.dark) iss.push(['warn', 'Trop sombre – allumer la lampe']);
+  if (m.lum > P.bright) iss.push(['warn', 'Trop clair']);
+  if (m.refl > P.refl) iss.push(['warn', "Reflet – incliner un peu"]);
+  if (m.shadow && $('optShadow').checked) iss.push(['warn', 'Ombre ? – changer de côté ou lampe']);
+  const bad = iss.find(x => x[0] === 'bad');
+  m.status = bad ? 'bad' : iss.length ? 'warn' : 'ok';
+  m.msg = (bad || iss[0] || ['ok', S.rec ? 'OK – continuer lentement' : 'Prêt – bouton rouge pour filmer'])[1];
+  m.ok = !bad && !iss.some(x => !x[1].startsWith('Ombre')) && S.ref != null && !S.calib; // l'ombre seule ne bloque pas
+}
+function render() {
+  const st = $('status'), now = performance.now();
+  st.textContent = now < msgT ? msgTxt : m.msg;
+  st.className = now < msgT && m.status !== 'bad' ? '' : m.status;
+  if (document.body.classList.contains('expert')) {
+    const pct = (v, lo, hi) => Math.max(0, Math.min(100, 100 * (v - lo) / (hi - lo)));
+    $('vSharp').textContent = m.ratio == null ? m.sharp.toFixed(0) : Math.round(m.ratio * 100) + ' %';
+    $('bSharp').style.width = (m.ratio == null ? 0 : pct(m.ratio, 0, 1.2)) + '%';
+    $('vSpeed').textContent = m.speed.toFixed(0) + ' %/s' + (gyroLive() ? ' · ' + m.ang.toFixed(0) + '°/s' : '');
+    $('bSpeed').style.width = pct(m.speed, 0, P.fast * 1.3) + '%';
+    $('vLum').textContent = m.lum.toFixed(0); $('bLum').style.width = pct(m.lum, 0, 255) + '%';
+    $('vRefl').textContent = m.refl.toFixed(1) + ' %';
+  }
+  if ($('sheet').classList.contains('on'))
+    $('live').textContent = 'netteté ' + m.sharp.toFixed(0) + (S.ref ? ' (réf. ' + S.ref.toFixed(0) + ')' : '') + ' · image ' + m.speed.toFixed(0) + ' %/s · tour ' + m.ang.toFixed(0) + ' °/s · lum. ' + m.lum.toFixed(0) + ' · reflet ' + m.refl.toFixed(1) + ' %';
+  if ($('optVoice').checked && m.status === 'bad' && m.msg !== S.lastMsg && now - S.voiceT > 3000) speak(m.msg.split(' –')[0]);
+  if (m.status !== 'bad') S.lastMsg = '';
+  if (S.rec) { const s = (now - S.recStart) / 1000 | 0; $('rec').textContent = '● REC ' + (s/60|0) + ':' + String(s%60).padStart(2, '0');
+    if (s >= 90 && s % 30 === 0 && now >= msgT) setMsg('Vidéo longue : l\'arrêter au changement de côté'); }
+}
+function speak(t) { try { const u = new SpeechSynthesisUtterance(t); u.lang = 'fr-FR'; speechSynthesis.cancel(); speechSynthesis.speak(u); S.voiceT = performance.now(); S.lastMsg = m.msg; } catch (e) {} }
+let actx = null;
+function beep(f) { try { actx = actx || new (window.AudioContext || window.webkitAudioContext)(); const o = actx.createOscillator(), g = actx.createGain(); o.frequency.value = f || 880; g.gain.value = 0.08; o.connect(g); g.connect(actx.destination); o.start(); o.stop(actx.currentTime + 0.12); } catch (e) {} }
+
+/* ---------- boucle ---------- */
+let loopOn = false, lastInfo = 0;
+function loop() {
+  loopOn = true;
+  const t = performance.now();
+  if (t - S.lastT >= 80) {
+    const dt = S.lastT ? Math.min(250, t - S.lastT) : 0; S.lastT = t;
+    if (analyse(t)) {
+      judge(); trackPath(dt); render(); drawOverlay(); drawPano();
+      if (S.rec && t - S.lastLog >= 200) { S.lastLog = t; logRow(''); }
+      if (S.rec && t - store.lastSave > 3000) store.saveState();
+      if (t - lastInfo > 1000) { lastInfo = t; buildUI(); }
+    }
+  }
+  requestAnimationFrame(loop);
+}
+
+/* ---------- enregistrement ---------- */
+function pickMime() { for (const x of ['video/mp4;codecs=avc1', 'video/mp4', 'video/webm;codecs=vp9', 'video/webm']) try { if (window.MediaRecorder && MediaRecorder.isTypeSupported(x)) return x; } catch (e) {} return ''; }
+function startRec() {
+  if (!window.MediaRecorder) { setMsg("Ce navigateur ne peut pas enregistrer : utiliser Safari (iOS 14.5+) ou Chrome."); return; }
+  $('card').classList.remove('on');
+  const mime = pickMime(); let r;
+  try { r = new MediaRecorder(S.stream, mime ? {mimeType:mime, videoBitsPerSecond:12e6} : {}); } catch (e) { r = new MediaRecorder(S.stream); }
+  const chunks = [], nClip = S.clips.length + 1; let ci = 0;
+  r.ondataavailable = e => { if (e.data && e.data.size) { chunks.push(e.data); store.putChunk(nClip, ci++, e.data); } };
+  S.clip = {n:nClip, passes:new Set(), dur:0, good:0, tot:0, chunks, mime:r.mimeType || mime || 'video/webm'};
+  r.onstop = () => {
+    const c = S.clip; c.blob = new Blob(c.chunks, {type:c.mime}); c.url = URL.createObjectURL(c.blob);
+    c.ext = c.mime.includes('mp4') ? 'mp4' : 'webm'; c.name = 'roue_' + safe(S.wheel.serial) + '_video' + String(c.n).padStart(2, '0') + '.' + c.ext;
+    S.clips.push(c); S.clip = null; buildUI(); setMsg('Vidéo ' + c.n + ' enregistrée et gardée sur le téléphone');
+    store.putClip(c).then(() => store.dropChunks(c.n)); store.saveState();
+    const T = PT(); if (!S.libre && !T.started) openCard();
+  };
+  r.start(1000); S.rec = r; S.recStart = performance.now();
+  // certains navigateurs ne livrent les morceaux qu'à l'arrêt : on les demande chaque seconde pour la sauvegarde
+  const flush = setInterval(() => { if (r.state === 'recording') { try { r.requestData(); } catch (e) {} } else clearInterval(flush); }, 1000);
+  if (!S.libre && !PT().started) startPassHere();
+  syncRef(); if (!S.calib && !S.ref) startCalib();
+  $('btnRec').classList.add('on'); $('btnRec').setAttribute('aria-label', 'Arrêter la vidéo'); $('rec').classList.add('on');
+  logRow('debut_video'); buildUI(); store.saveState();
+}
+function stopRec() {
+  if (!S.rec) return; logRow('fin_video');
+  S.clip.dur = (performance.now() - S.recStart) / 1000; S.rec.stop(); S.rec = null;
+  $('btnRec').classList.remove('on'); $('btnRec').setAttribute('aria-label', 'Démarrer une vidéo'); $('rec').classList.remove('on');
+}
+$('btnRec').onclick = () => S.rec ? stopRec() : startRec();
+const safe = s => String(s).replace(/[^\w\-]+/g, '_');
+
+/* ---------- journal ---------- */
+function logRow(ev) {
+  const t = S.rec ? (performance.now() - S.recStart) / 1000 : 0, p = pass(), T = PT();
+  const pos = S.libre ? null : p.kind === 'tour' ? tourPos() : T.started ? T.blade + 1 : null;
+  const cell = pos == null ? '' : p.kind === 'tour' ? Math.floor(pos / (360 / p.cells)) : Math.min(p.cells, pos);
+  if (S.clip && !ev) { S.clip.tot++; if (m.ok) S.clip.good++; if (!S.libre && T.started) S.clip.passes.add(p.short); }
+  S.log.push([S.clip ? S.clip.n : '', t.toFixed(2), S.libre ? 'libre' : p.id, pos == null ? '' : p.kind === 'tour' ? pos.toFixed(1) + '°' : 'aube ' + Math.min(p.cells, pos), cell,
+    m.status, m.ok ? 1 : 0, m.sharp.toFixed(1), m.ratio == null ? '' : m.ratio.toFixed(3), m.speed.toFixed(1), m.ang.toFixed(1),
+    m.lum.toFixed(1), m.refl.toFixed(2), m.shadow ? 1 : 0, m.tilt == null ? '' : m.tilt.toFixed(1), S.torch ? 1 : 0, ev]);
+}
+function csv() {
+  const w = S.wheel;
+  const f = S.feedback || {};
+  const head = ['# version=' + VERSION, '# roue=' + w.serial, '# repere=' + (w.mark || ''), '# surface=' + (w.dirty ? 'depots_visibles' : 'propre'), '# avis_clarte=' + (f.clear || ''), '# avis_passage_difficile=' + (f.hard || ''), '# avis_remarque=' + (f.note || '').replace(/\n/g, ' '), '# etat=' + w.state, '# defaut=' + w.defect, '# operateur=' + w.op, '# date=' + new Date().toISOString(), '# capteur=' + O.src, '# reglages=' + JSON.stringify(P)];
+  const cols = 'video,t_s,passage,position,case,statut,image_bonne,nettete,nettete_ratio,vitesse_image_pct_s,vitesse_tour_deg_s,luminosite,reflet_pct,ombre,ecart_hauteur_deg,lampe,evenement';
+  const q = v => /[",\n]/.test(String(v)) ? '"' + String(v).replace(/"/g, '""') + '"' : v;
+  return head.join('\n') + '\n' + cols + '\n' + S.log.map(r => r.map(q).join(',')).join('\n') + '\n';
+}
+function download(url, name) { const a = document.createElement('a'); a.href = url; a.download = name; document.body.appendChild(a); a.click(); a.remove(); }
+
+/* ---------- bilan ---------- */
+function missing(k) {
+  const p = PASSES[k], T = S.T[k];
+  if (p.kind === 'blades') { const l = []; for (let i = 0; i < p.cells; i++) if (T.seg[i] !== 1) l.push(i + 1); return l.length ? 'aubes ' + l.join(', ') : ''; }
+  const out = []; let i = 0, n = p.cells, st = 360 / n;
+  while (i < n) { if (T.seg[i] !== 1) { const a = i; while (i < n && T.seg[i] !== 1) i++; out.push(a*st + '°–' + i*st + '°'); } else i++; }
+  return out.join(', ');
+}
+function finish() { if (S.rec) stopRec(); setTimeout(renderEnd, 300); }
+function renderEnd() {
+  const good = S.clips.reduce((a, c) => a + c.good, 0), tot = S.clips.reduce((a, c) => a + c.tot, 0), share = tot ? good / tot : 0;
+  const all = S.T.every(T => T.done), okV = S.clips.length > 0 && (S.libre ? share >= 0.6 : all);
+  $('endWheel').textContent = 'Roue ' + S.wheel.serial + ' · ' + S.clips.length + ' vidéo' + (S.clips.length > 1 ? 's' : '') + ' · image bonne ' + Math.round(share * 100) + ' % du temps';
+  $('verdict').textContent = okV ? 'VIDÉO OK' : 'À REPRENDRE'; $('verdict').className = okV ? 'ok' : 'bad';
+  $('verdictWhy').textContent = !S.clips.length ? 'Aucune vidéo enregistrée.'
+    : S.libre ? (okV ? 'Image bonne au moins 60 % du temps : vidéo exploitable.' : 'Image bonne moins de 60 % du temps : refaire la vidéo plus lentement, en suivant les alertes.')
+    : okV ? 'Les 4 passages sont complets. Envoyer les vidéos et le journal.' : 'Il reste des parties à refaire (ci-dessous). Une nouvelle vidéo suffit : ce qui est validé est gardé.';
+  $('endPasses').innerHTML = PASSES.map((p, k) => { const T = S.T[k], n = T.seg.reduce((a, v) => a + (v === 1), 0), mi = missing(k);
+    return '<div><b>' + (k+1) + '. ' + p.short + ' : ' + Math.round(100*n/p.cells) + ' %</b><div class="cells">' + Array.from(T.seg, v => '<i class="' + (v === 1 ? 'g' : v === 2 ? 'r' : '') + '"></i>').join('') + '</div><span class="note">' + (T.done ? 'Complet' : 'À refaire : ' + mi) + '</span></div>'; }).join('');
+  $('endClips').innerHTML = S.clips.map((c, k) => '<tr><td>' + c.n + '</td><td class="pc">' + ([...c.passes].join(', ') || '–') + '</td><td class="n">' + c.dur.toFixed(0) + ' s</td><td class="n">' + (c.tot ? Math.round(100 * c.good / c.tot) : 0) + ' %</td><td><button data-k="' + k + '">Télécharger</button></td></tr>').join('');
+  $('btnBack').style.display = '';
+  show('end');
+}
+$('endClips').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; const c = S.clips[+b.dataset.k]; download(c.url, c.name); });
+$('btnFinish').onclick = finish;
+for (const id of ['fbClear', 'fbHard', 'fbNote']) $(id).addEventListener('input', () => { S.feedback = {clear:$('fbClear').value, hard:$('fbHard').value, note:$('fbNote').value}; store.saveState(); });
+$('btnBack').onclick = () => { const k = S.T.findIndex(T => !T.done); if (!S.libre && k >= 0) S.cur = k; if (!S.stream) { openCam(); return; } syncRef(); show('cam'); buildUI(); if (!S.libre && !PT().started) openCard(); };
+$('btnShare').onclick = async () => {
+  const files = S.clips.map(c => new File([c.blob], c.name, {type:c.blob.type || 'video/mp4'}));
+  files.push(new File([csv()], 'roue_' + safe(S.wheel.serial) + '_qualite.csv', {type:'text/csv'}));
+  const data = {files, title:'Roue ' + S.wheel.serial, text:'Vidéos de la roue ' + S.wheel.serial + ' + journal qualité'};
+  try {
+    if (navigator.canShare && navigator.canShare(data)) { await navigator.share(data); return; }
+  } catch (e) { if (e.name === 'AbortError') return; }
+  // pas de partage de fichiers sur ce navigateur : on télécharge tout
+  for (const f of files) { download(URL.createObjectURL(f), f.name); await new Promise(r => setTimeout(r, 400)); }
+  $('verdictWhy').textContent = 'Partage non disponible ici : les fichiers ont été téléchargés. Les envoyer ensuite par un service de transfert.';
+};
+$('btnCsv').onclick = () => download(URL.createObjectURL(new Blob([csv()], {type:'text/csv'})), 'roue_' + safe(S.wheel.serial) + '_qualite.csv');
+let newArmed = 0;
+$('btnNew').onclick = () => {
+  if (S.clips.length && Date.now() - newArmed > 4000) { newArmed = Date.now(); $('btnNew').textContent = 'Confirmer : effacer cette roue du téléphone'; setTimeout(() => $('btnNew').textContent = 'Nouvelle roue', 4000); return; }
+  $('btnNew').textContent = 'Nouvelle roue'; store.clearAll();
+  for (const c of S.clips) URL.revokeObjectURL(c.url);
+  Object.assign(S, {cur:0, T:PASSES.map(newPass), clips:[], log:[], clip:null, refs:{}, ref:null, feedback:null});
+  $('fbClear').value = ''; $('fbHard').value = ''; $('fbNote').value = ''; $('mark').value = ''; $('optDirty').checked = false;
+  $('serial').value = ''; $('defect').value = ''; $('state').value = 'inconnu';
+  if (S.torch) setTorch(false);
+  if (S.stream) S.stream.getTracks().forEach(t => t.stop()); S.stream = null;
+  show('home');
+};
+
+/* ---------- réglages ---------- */
+function buildSets() { $('sets').innerHTML = SETS.map(([k, l, u, mn, mx, st]) => '<div class="set"><label for="s_' + k + '" style="margin:0">' + l + '</label><output id="o_' + k + '">' + P[k] + ' ' + u + '</output><input type="range" id="s_' + k + '" min="' + mn + '" max="' + mx + '" step="' + st + '" value="' + P[k] + '"></div>').join(''); }
+$('sets').addEventListener('input', e => { const k = e.target.id.slice(2); if (!(k in P)) return; P[k] = +e.target.value; $('o_' + k).textContent = P[k] + ' ' + SETS.find(s => s[0] === k)[2]; saveP(); });
+$('btnSettings').onclick = () => { buildSets(); $('sheet').classList.add('on'); };
+$('btnClose').onclick = () => $('sheet').classList.remove('on');
+$('btnDefaults').onclick = () => { P = {...DEF}; saveP(); buildSets(); };
+$('sheet').addEventListener('click', e => { if (e.target.id === 'sheet') $('sheet').classList.remove('on'); });
+try { $('optExpert').checked = localStorage.getItem('dsa50.expert') === '1'; } catch (e) {}
+document.body.classList.toggle('expert', $('optExpert').checked);
+$('optExpert').onchange = () => { document.body.classList.toggle('expert', $('optExpert').checked); try { localStorage.setItem('dsa50.expert', $('optExpert').checked ? '1' : '0'); } catch (e) {} };
+
+window.__dsa = {S, m, P, O, PASSES, setTheta: (v, e) => { O.theta = v; O.elev = e == null ? (O.elev == null ? -20 : O.elev) : e; O.lastEv = performance.now(); O.src = 'test'; }};
+}
+</script>
+</body>
+</html>
