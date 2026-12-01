@@ -85,7 +85,9 @@ body.expert #gauges{display:grid}
 #btnRec.on{border-radius:16px;background:#fff;border-color:var(--bad)}
 body.libre #chips,body.libre #pano,body.libre #btnRedo,body.libre #btnBlade,body.libre #passBlock,body.libre .pc{display:none}
 #btnBlade{display:none}
-body.blades #btnBlade{display:inline-block}
+#btnUndo{display:none}
+body.blades #btnBlade,body.blades #btnUndo{display:inline-block}
+body.blades #btnRedo{display:none}
 /* carte de passage */
 #card{position:absolute;inset:0;display:none;align-items:center;justify-content:center;background:rgba(0,0,0,.72);padding:20px;z-index:5}
 #card.on{display:flex}
@@ -122,7 +124,7 @@ body.blades #btnBlade{display:inline-block}
   <h1>Guidage vidéo – roues DSA50</h1>
   <p class="note ver" style="margin:0 0 10px"></p>
   <div id="resume" class="resume" hidden><b id="resumeTxt"></b><div class="row" style="margin-top:10px"><button class="primary" id="btnResume">Reprendre cette roue</button><button id="btnDiscard">Effacer et commencer une nouvelle</button></div></div>
-  <p class="lead">L'appli guide la vidéo de la roue en 4 passages, comme une photo panoramique : une bande se remplit, une flèche à garder sur la ligne, et des alertes en cas de mouvement trop rapide, de flou ou d'ombre.</p>
+  <p class="lead">Filmer la roue en 4 passages, guidé comme un panorama.</p>
   <label for="serial">Numéro de la roue</label>
   <input id="serial" autocomplete="off" placeholder="ex. 4521-07">
   <label for="state">État connu</label>
@@ -148,43 +150,21 @@ body.blades #btnBlade{display:inline-block}
 <section id="guide" class="screen page" aria-label="Avant de filmer">
  <div class="wrap">
   <h1>Avant de filmer</h1>
-  <p class="lead">Deux minutes à lire une fois. L'appli rappelle ensuite chaque consigne au bon moment.</p>
-  <h2>Le geste</h2>
   <ul class="rules">
-   <li><span class="k">1</span><div><b>Bouger lentement, comme pour un panorama</b>Si l'appli affiche « Ralentir », ralentir : au-delà, l'image devient floue.</div></li>
-   <li><span class="k">2</span><div><b>Garder la flèche sur la ligne</b>Tenir le téléphone à la même hauteur pendant tout le tour.</div></li>
-   <li><span class="k">3</span><div><b>Filmer de près, à 20–40 cm</b>Assez près pour voir les détails, assez loin pour que l'image reste nette.</div></li>
-   <li><span class="k">4</span><div><b>Ne rien laisser d'autre dans l'image</b>Pas de main, pas d'outil ; tenir le téléphone en portrait.</div></li>
-   <li><span class="k">5</span><div><b>Partir toujours du repère</b>Chaque tour commence face au repère choisi (rivet, masselotte, inscription) : c'est le 0°. L'aube la plus proche du repère est l'aube 1.</div></li>
-   <li><span class="k">6</span><div><b>Faire plusieurs vidéos courtes, pas une longue</b>Arrêter la vidéo à chaque changement de côté ou de passage, puis relancer : ce qui est validé est gardé. Idéalement une vidéo par passage, moins de 1 min 30.</div></li>
+   <li><span class="k">1</span><div><b>Lentement, comme un panorama</b></div></li>
+   <li><span class="k">2</span><div><b>Flèche sur la ligne</b>Même hauteur tout le tour.</div></li>
+   <li><span class="k">3</span><div><b>À 20–40 cm</b></div></li>
+   <li><span class="k">4</span><div><b>Partir du repère</b>C'est le 0°, l'aube la plus proche est l'aube 1.</div></li>
+   <li><span class="k">5</span><div><b>Rien d'autre dans l'image</b>Pas de main, téléphone en portrait.</div></li>
+   <li><span class="k">6</span><div><b>Vidéos courtes</b>Arrêter à chaque changement de côté.</div></li>
+   <li><span class="k">R</span><div><b>Roue en hauteur, fond uni, dépoussiérée</b></div></li>
+   <li><span class="k">L</span><div><b>Face à la lumière ou de côté</b>Ombre ou zone sombre : bouton « Lampe ».</div></li>
   </ul>
-  <h2>La roue</h2>
-  <ul class="rules">
-   <li><span class="k">R</span><div><b>Poser la roue en hauteur</b>Sur une caisse ou une table, avec la place d'en faire le tour, et un fond uni derrière (carton) plutôt que l'atelier.</div></li>
-   <li><span class="k">S</span><div><b>Dépoussiérer à sec</b>Chiffon sec, sans produit. S'il reste des dépôts, cocher « dépôts visibles » à l'accueil : l'analyse ne les prendra pas pour des défauts.</div></li>
-  </ul>
-  <h2>La lumière</h2>
-  <ul class="rules">
-   <li><span class="k">A</span><div><b>Se placer face à la lumière ou de côté</b>Jamais dos à la lumière : sinon l'ombre du filmeur tombe sur la roue.</div></li>
-   <li><span class="k">B</span><div><b>Lampe torche (option)</b>Elle éclaire exactement ce que voit la caméra et fait disparaître l'ombre du téléphone. Si elle crée un reflet, changer un peu d'angle.</div></li>
-   <li><span class="k">C</span><div><b>Si l'ombre persiste</b>Se déplacer autour de la roue pour avoir la lumière de face, ou utiliser une petite lampe LED à pince.</div></li>
-  </ul>
-  <label class="chk"><input type="checkbox" id="optTorch"> Allumer la lampe torche en ouvrant la caméra</label>
-  <h2>Les 4 passages</h2>
+  <label class="chk"><input type="checkbox" id="optTorch"> Lampe allumée au démarrage</label>
+  <h2>4 passages</h2>
   <div class="passes" id="passList"></div>
-  <h2>Si l'appli affiche…</h2>
-  <table><tbody>
-   <tr><td class="msg b">Trop rapide</td><td>Ralentir nettement ; repasser sur la partie ratée.</td></tr>
-   <tr><td class="msg b">Flou</td><td>S'arrêter une seconde ; reculer un peu en cas de trop grande proximité.</td></tr>
-   <tr><td class="msg w">Ralentir</td><td>Aller un peu moins vite : la partie ne se valide pas tant que le mouvement est rapide.</td></tr>
-   <tr><td class="msg w">Monter / Baisser</td><td>Remettre la flèche sur la ligne.</td></tr>
-   <tr><td class="msg w">Ombre ?</td><td>Changer de côté par rapport à la lumière, ou allumer la lampe.</td></tr>
-   <tr><td class="msg w">Reflet</td><td>Incliner un peu le téléphone.</td></tr>
-   <tr><td class="msg w">Trop sombre</td><td>Allumer la lampe ou se rapprocher d'une source de lumière.</td></tr>
-  </tbody></table>
   <div class="row"><button id="btnGuideBack">Retour</button><button class="primary" id="btnStart">Compris, filmer</button></div>
   <p class="err" id="homeErr" role="alert"></p>
-  <p class="note">La caméra ne s'ouvre qu'en https. Les vidéos restent sur le téléphone : rien n'est envoyé. Pour essayer sans roue, n'importe quel objet fait l'affaire.</p>
  </div>
 </section>
 
@@ -208,6 +188,7 @@ body.blades #btnBlade{display:inline-block}
   <p id="info"></p>
   <div id="ctrl">
    <button id="btnRedo">Refaire</button>
+   <button id="btnUndo">−1 aube</button>
    <button id="btnBlade">Aube OK</button>
    <div class="sp"></div>
    <button id="btnFinish">Terminer</button>
@@ -271,34 +252,34 @@ body.blades #btnBlade{display:inline-block}
 <script>
 {
 const $ = id => document.getElementById(id);
-const VERSION = 'v0.5 · 30/11/2026';
+const VERSION = 'v0.7 · 01/12/2026';
 for (const e of document.querySelectorAll('.ver')) e.textContent = 'Version ' + VERSION;
 
 /* ---------- schémas ---------- */
 const SV = {
  top: '<svg viewBox="0 0 120 90"><ellipse cx="60" cy="50" rx="40" ry="26" fill="none" stroke="#9aa3ad" stroke-width="3"/><ellipse cx="60" cy="50" rx="27" ry="17" fill="none" stroke="#9aa3ad" stroke-width="2"/><circle cx="60" cy="50" r="6" fill="#9aa3ad"/><path d="M22 30 A46 32 0 0 1 98 30" fill="none" stroke="#22d37f" stroke-width="3"/><path d="M98 30 l-9 -2 l5 8 z" fill="#22d37f"/><rect x="52" y="4" width="16" height="12" rx="3" fill="#f4f6f8"/></svg>',
- blades: '<svg viewBox="0 0 120 90"><rect x="38" y="8" width="44" height="74" rx="4" fill="none" stroke="#9aa3ad" stroke-width="3"/><g stroke="#9aa3ad" stroke-width="2"><line x1="42" y1="24" x2="78" y2="20"/><line x1="42" y1="44" x2="78" y2="40"/><line x1="42" y1="64" x2="78" y2="60"/></g><rect x="40" y="26" width="40" height="16" fill="rgba(34,211,127,.3)" stroke="#22d37f" stroke-width="2"/><path d="M92 20 A30 30 0 0 1 92 70" fill="none" stroke="#22d37f" stroke-width="3"/><path d="M92 70 l-7 -4 l8 -4 z" fill="#22d37f"/><rect x="6" y="28" width="14" height="22" rx="3" fill="#f4f6f8"/></svg>',
+ blades: '<svg viewBox="0 0 120 90"><rect x="14" y="8" width="44" height="74" rx="4" fill="none" stroke="#9aa3ad" stroke-width="3"/><g stroke="#9aa3ad" stroke-width="2"><line x1="18" y1="24" x2="54" y2="20"/><line x1="18" y1="44" x2="54" y2="40"/><line x1="18" y1="64" x2="54" y2="60"/></g><rect x="16" y="26" width="40" height="16" fill="rgba(34,211,127,.3)" stroke="#22d37f" stroke-width="2"/><rect x="80" y="24" width="14" height="22" rx="3" fill="#f4f6f8"/><path d="M87 52 v22" stroke="#22d37f" stroke-width="3"/><path d="M87 80 l-6 -8 h12 z" fill="#22d37f"/><path d="M76 35 h-14" stroke="#9aa3ad" stroke-width="1.5" stroke-dasharray="3 3"/></svg>',
  rim: '<svg viewBox="0 0 120 90"><ellipse cx="60" cy="40" rx="44" ry="16" fill="none" stroke="#9aa3ad" stroke-width="3"/><path d="M16 40 v20 a44 16 0 0 0 88 0 v-20" fill="none" stroke="#9aa3ad" stroke-width="3"/><g stroke="#9aa3ad" stroke-width="2"><line x1="30" y1="52" x2="30" y2="70"/><line x1="48" y1="55" x2="48" y2="74"/><line x1="66" y1="55" x2="66" y2="75"/><line x1="84" y1="53" x2="84" y2="72"/></g><path d="M16 82 A44 10 0 0 0 104 82" fill="none" stroke="#22d37f" stroke-width="3"/><path d="M104 82 l-9 2 l4 -8 z" fill="#22d37f"/></svg>',
  back: '<svg viewBox="0 0 120 90"><ellipse cx="60" cy="50" rx="40" ry="26" fill="#2a3038" stroke="#9aa3ad" stroke-width="3"/><ellipse cx="60" cy="50" rx="12" ry="8" fill="none" stroke="#f4f6f8" stroke-width="2"/><path d="M22 30 A46 32 0 0 1 98 30" fill="none" stroke="#22d37f" stroke-width="3"/><path d="M98 30 l-9 -2 l5 8 z" fill="#22d37f"/><rect x="52" y="4" width="16" height="12" rx="3" fill="#f4f6f8"/></svg>'};
 
 /* ---------- les 4 passages ---------- */
 const PASSES = [
  {id:'P1', short:'Entrée d\'air', kind:'tour', cells:36, svg:'top',
-  sub:'Au-dessus de la roue, on fait le tour de l\'ouverture.',
-  hint:'Viser dans l\'entrée d\'air et faire lentement le tour de la roue.',
-  steps:['Roue posée, entrée d\'air vers le haut.','Téléphone au-dessus, à 20–40 cm, incliné vers l\'intérieur (aubes, cône, moyeu).','Faire le tour lentement, flèche sur la ligne.']},
+  sub:'Tour au-dessus de l\'ouverture.',
+  hint:'Faire le tour, en visant dans l\'ouverture.',
+  steps:['Entrée d\'air vers le haut, téléphone incliné vers l\'intérieur.','Faire le tour lentement.']},
  {id:'P2', short:'Aubes', kind:'blades', cells:11, svg:'blades',
-  sub:'Téléphone immobile, on tourne la roue d\'une aube à la fois.',
-  hint:'Une aube dans le cadre vert. Tourner la roue d\'une aube, puis s\'arrêter 1 s.',
-  steps:['Roue de côté, une aube bien dans le cadre vert, à 20–40 cm.','Tenir le téléphone immobile ; faire tourner la roue à la main, toujours dans le même sens.','Après chaque aube, arrêter la roue 1 s : bip = aube validée. Mains hors du cadre.']},
+  sub:'Une aube après l\'autre, 1 s d\'arrêt sur chacune.',
+  hint:'Aube dans le cadre, 1 s d\'arrêt, puis la suivante.',
+  steps:['Aube dans le cadre, s\'arrêter 1 s : bip = validée.','Déplacer le téléphone vers la suivante. Erreur : « −1 aube ».']},
  {id:'P3', short:'Périphérie', kind:'tour', cells:36, svg:'rim',
-  sub:'On longe le bord : jonctions des aubes avec l\'anneau et le cône.',
-  hint:'Longer lentement le bord de la roue : jonctions des aubes bien visibles.',
-  steps:['Téléphone face au bord de la roue, à 20–30 cm.','Faire le tour en gardant les jonctions des aubes au centre de l\'image.','Flèche sur la ligne : même hauteur tout le tour.']},
+  sub:'Tour du bord, de profil.',
+  hint:'Faire le tour, le bord dans la bande.',
+  steps:['Bord de profil dans la bande : anneau en haut, cône en bas.','Faire le tour lentement.']},
  {id:'P4', short:'Face arrière', kind:'tour', cells:36, svg:'back',
-  sub:'Roue retournée, on fait le tour du cône.',
-  hint:'Roue retournée : faire lentement le tour du cône et du moyeu.',
-  steps:['Retourner la roue : côté cône vers le haut.','Téléphone au-dessus, à 20–40 cm, incliné vers le cône.','Faire le tour lentement, flèche sur la ligne.']}];
+  sub:'Roue retournée, tour du cône.',
+  hint:'Faire le tour du cône.',
+  steps:['Retourner la roue, cône vers le haut.','Faire le tour lentement.']}];
 $('passList').innerHTML = PASSES.map((p, k) => '<div class="pass">' + SV[p.svg] + '<div><b>' + (k+1) + '. ' + p.short + '</b><span>' + p.sub + '</span></div></div>').join('');
 
 
@@ -461,12 +442,17 @@ function openCard() {
   $('cardTitle').textContent = p.short;
   $('cardSvg').innerHTML = SV[p.svg];
   const mk = S.wheel.mark ? ' (' + S.wheel.mark + ')' : '';
-  const first = p.kind === 'blades' ? 'Aube 1 = l\'aube la plus proche du repère' + mk + '.' : 'Démarrer face au repère' + mk + ' : c\'est le 0° du tour.';
-  $('cardList').innerHTML = [first].concat(p.steps).concat(['Changement de côté : arrêter la vidéo, se déplacer, relancer. Plusieurs vidéos courtes valent mieux qu\'une longue.']).map(s => '<li>' + s + '</li>').join('');
+  const first = p.kind === 'blades' ? 'Aube 1 : la plus proche du repère' + mk + '.' : 'Démarrer face au repère' + mk + '.';
+  $('cardList').innerHTML = [first].concat(p.steps).map(s => '<li>' + s + '</li>').join('');
   $('card').classList.add('on'); PT().seen = true;
 }
 $('btnCard').onclick = () => $('card').classList.remove('on');
 
+function roiRect(g) {
+  if (!S.libre && pass().kind === 'blades') { const w = g.W*0.86, h = Math.min(g.H*0.22, w*0.45); return {x:g.cx - w/2, y:g.cy - h/2, w, h, shape:'rect'}; }
+  if (!S.libre && pass().id === 'P3') { const w = g.W*0.9, h = Math.min(g.H*0.24, w*0.5); return {x:g.cx - w/2, y:g.cy - h/2, w, h, shape:'band'}; }
+  return {x:g.cx - g.R, y:g.cy - g.R, w:2*g.R, h:2*g.R, shape:'circle'};
+}
 function geom() { const W = innerWidth, H = innerHeight, R = 0.36 * Math.min(W, H); return {W, H, cx:W/2, cy:H/2 - Math.min(50, H*0.06), R}; }
 
 /* ---------- position dans le passage ---------- */
@@ -479,10 +465,16 @@ function drawOverlay() {
   const g = geom(), svg = $('overlay'); svg.setAttribute('viewBox', '0 0 '+g.W+' '+g.H);
   const col = m.status === 'bad' ? '#ff4d4d' : m.status === 'warn' ? '#ffb020' : '#22d37f';
   let h = '';
-  if (!S.libre && pass().kind === 'blades') {
-    const w = g.W*0.86, hh = Math.min(g.H*0.22, w*0.45), x = g.cx - w/2, y = g.cy - hh/2;
-    h += '<rect x="'+x+'" y="'+y+'" width="'+w+'" height="'+hh+'" rx="10" fill="none" stroke="'+col+'" stroke-width="4"/>';
-    h += '<text x="'+g.cx+'" y="'+(y-10)+'" fill="#fff" font-size="15" font-weight="700" text-anchor="middle">Aube '+Math.min(11, PT().blade+1)+' dans le cadre</text>';
+  const r = roiRect(g);
+  if (r.shape === 'rect') {
+    h += '<rect x="'+r.x+'" y="'+r.y+'" width="'+r.w+'" height="'+r.h+'" rx="10" fill="none" stroke="'+col+'" stroke-width="4"/>';
+    h += '<text x="'+g.cx+'" y="'+(r.y-10)+'" fill="#fff" font-size="15" font-weight="700" text-anchor="middle">Aube '+Math.min(11, PT().blade+1)+' dans le cadre</text>';
+  } else if (r.shape === 'band') {
+    // le bord de la roue vu de profil : anneau en haut, cône en bas, jonctions des aubes entre les deux
+    h += '<rect x="'+r.x+'" y="'+r.y+'" width="'+r.w+'" height="'+r.h+'" rx="10" fill="none" stroke="'+col+'" stroke-width="4" stroke-dasharray="12 8"/>';
+    for (const f of [0.15, 0.85]) h += '<line x1="'+(r.x+8)+'" y1="'+(r.y+r.h*f)+'" x2="'+(r.x+r.w-8)+'" y2="'+(r.y+r.h*f)+'" stroke="rgba(255,255,255,.7)" stroke-width="2"/>';
+    h += '<text x="'+(r.x+12)+'" y="'+(r.y+r.h*0.15-6)+'" fill="#fff" font-size="12">anneau</text><text x="'+(r.x+12)+'" y="'+(r.y+r.h*0.85+16)+'" fill="#fff" font-size="12">cône</text>';
+    h += '<text x="'+g.cx+'" y="'+(r.y-10)+'" fill="#fff" font-size="15" font-weight="700" text-anchor="middle">Bord de la roue dans la bande</text>';
   } else {
     h += '<circle cx="'+g.cx+'" cy="'+g.cy+'" r="'+g.R+'" fill="none" stroke="'+col+'" stroke-width="3" stroke-dasharray="12 8"/>';
   }
@@ -527,9 +519,9 @@ function buildUI() {
   $('chips').innerHTML = PASSES.map((p, k) => { const T = S.T[k], n = T.seg.reduce((a, v) => a + (v === 1), 0);
     return '<button role="tab" data-k="'+k+'" class="'+(k===S.cur?'cur ':'')+(T.done?'done':'')+'" aria-selected="'+(k===S.cur)+'">'+(T.done?'✓ ':(k+1)+'. ')+p.short+' · '+Math.round(100*n/p.cells)+' %</button>'; }).join('');
   const T = PT();
-  $('hint').textContent = S.libre ? "Garder l'objet dans le cercle et bouger lentement. Le bouton rouge lance ou arrête une vidéo."
-    : !T.started && S.rec ? 'Passage suivant : ' + pass().short + '. Arrêter la vidéo, se mettre en place, puis relancer.'
-    : !T.started ? (pass().kind === 'blades' ? 'Aube 1 (la plus proche du repère) dans le cadre, puis bouton rouge.' : 'Se placer face au repère, puis bouton rouge.') : pass().hint;
+  $('hint').textContent = S.libre ? "Objet dans le cercle, bouger lentement."
+    : !T.started && S.rec ? 'Arrêter, se placer pour : ' + pass().short + '.'
+    : !T.started ? (pass().kind === 'blades' ? 'Aube 1 dans le cadre, puis bouton rouge.' : 'Face au repère, puis bouton rouge.') : pass().hint;
   const n = S.clips.length + (S.rec ? 1 : 0);
   $('info').textContent = n + ' vidéo' + (n > 1 ? 's' : '') + (S.libre ? '' : ' · capteur : ' + (gyroLive() ? 'gyroscope' : 'image'));
   drawOverlay(); drawPano();
@@ -539,6 +531,7 @@ $('chips').addEventListener('click', e => {
   S.cur = +b.dataset.k; syncRef(); buildUI(); if (!S.rec) openCard();
 });
 $('btnRedo').onclick = () => { S.T[S.cur] = newPass(pass()); if (S.rec) startPassHere(); logRow('passage_recommence'); syncRef(); buildUI(); };
+$('btnUndo').onclick = () => { const T = PT(); if (T.blade <= 0) return; T.blade--; T.seg[T.blade] = 0; T.done = false; T.moved = 1; T.stillMs = 0; logRow('aube_' + (T.blade + 1) + '_annulee'); setMsg('Aube ' + (T.blade + 1) + ' à refaire'); store.saveState(); buildUI(); };
 $('btnBlade').onclick = () => { if (!S.rec) { setMsg('Démarrer une vidéo pour valider une aube'); return; } validateBlade(true); };
 
 /* ---------- progression ---------- */
@@ -581,30 +574,31 @@ let prevCol = null, prevRow = null, prevT = 0;
 function analyse(t) {
   const vw = video.videoWidth, vh = video.videoHeight; if (!vw) return false;
   const g = geom(), sc = Math.max(g.W / vw, g.H / vh), sx = (vw - g.W / sc) / 2, sy = (vh - g.H / sc) / 2;
-  const rx = sx + (g.cx - g.R) / sc, ry = sy + (g.cy - g.R) / sc, rs = 2 * g.R / sc, N = AW;
-  cv.width = N; cv.height = N; cx2.drawImage(video, rx, ry, rs, rs, 0, 0, N, N);
-  const d = cx2.getImageData(0, 0, N, N).data, gray = new Float32Array(N * N);
+  const r = roiRect(g), rx = sx + r.x / sc, ry = sy + r.y / sc, rw = r.w / sc, rh = r.h / sc, N = AW, M = Math.max(30, Math.round(N * r.h / r.w));
+  cv.width = N; cv.height = M; cx2.drawImage(video, rx, ry, rw, rh, 0, 0, N, M);
+  const d = cx2.getImageData(0, 0, N, M).data, gray = new Float32Array(N * M);
   for (let i = 0, j = 0; i < gray.length; i++, j += 4) gray[i] = 0.299*d[j] + 0.587*d[j+1] + 0.114*d[j+2];
   let s = 0, s2 = 0, n = 0, lum = 0, blob = 0;
   const cells = new Float32Array(9), cellN = new Float32Array(9);
-  for (let y = 1; y < N - 1; y++) for (let x = 1; x < N - 1; x++) {
+  for (let y = 1; y < M - 1; y++) for (let x = 1; x < N - 1; x++) {
     const i = y * N + x, v = gray[i];
     const L = 4*v - gray[i-1] - gray[i+1] - gray[i-N] - gray[i+N];
     s += L; s2 += L*L; n++; lum += v;
     // reflet = grandes zones blanches (le pixel et ses 4 voisins saturés), pas les points brillants du tissage
     if (v >= 245 && gray[i-1] >= 245 && gray[i+1] >= 245 && gray[i-N] >= 245 && gray[i+N] >= 245) blob++;
-    const k = Math.min(2, (3*y/N)|0) * 3 + Math.min(2, (3*x/N)|0); cells[k] += v; cellN[k]++;
+    const k = Math.min(2, (3*y/M)|0) * 3 + Math.min(2, (3*x/N)|0); cells[k] += v; cellN[k]++;
   }
   const lap = s2/n - (s/n)*(s/n); lum /= n;
   const cm = []; for (let k = 0; k < 9; k++) cm.push(cells[k] / cellN[k]);
   cm.sort((a, b) => a - b); const med = cm[4];
   const shadow = med > 35 && cm[0] < P.shadow * med;
-  const col = new Float32Array(N), row = new Float32Array(N);
-  for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) { const v = gray[y*N+x]; col[x] += v; row[y] += v; }
+  const col = new Float32Array(N), row = new Float32Array(M);
+  for (let y = 0; y < M; y++) for (let x = 0; x < N; x++) { const v = gray[y*N+x]; col[x] += v; row[y] += v; }
   norm(col); norm(row);
   let speed = 0, dxF = 0, dyF = 0;
+  if (prevRow && prevRow.length !== M) { prevCol = prevRow = null; }
   if (prevCol && t > prevT) {
-    const dt = (t - prevT) / 1000, dx = bestShift(prevCol, col, 40), dy = bestShift(prevRow, row, 40);
+    const dt = (t - prevT) / 1000, dx = bestShift(prevCol, col, 40), dy = bestShift(prevRow, row, Math.min(40, Math.floor(M * 0.4)));
     dxF = dx / N; dyF = dy / N;
     speed = 100 * Math.hypot(dx, dy) / N / dt; // % de la zone analysée par seconde (calé sur les vidéos d'atelier)
     imgTheta -= dxF * 40;
