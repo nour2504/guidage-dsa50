@@ -139,7 +139,7 @@ body.blades #btnRedo{display:none}
   <label for="op">Opérateur</label>
   <input id="op" autocomplete="off">
   <label for="mark">Repère de départ sur la roue</label>
-  <input id="mark" autocomplete="off" placeholder="ex. rivet métallique sur l'anneau">
+  <input id="mark" autocomplete="off" placeholder="ex. rivet métallique sur le cône">
   <label class="chk"><input type="checkbox" id="optDirty"> Dépôts ou salissures visibles sur la roue</label>
   <label class="chk"><input type="checkbox" id="optLibre"> Mode libre : filmer sans les passages, juste avec les alertes (pour essayer)</label>
   <div class="row"><button class="primary" id="btnGuide">Continuer</button></div>
@@ -226,9 +226,14 @@ body.blades #btnRedo{display:none}
   </div>
   <h2>Vidéos</h2>
   <table><thead><tr><th>Vidéo</th><th class="pc">Passage</th><th class="n">Durée</th><th class="n">Image bonne</th><th></th></tr></thead><tbody id="endClips"></tbody></table>
+  <h2>Envoyer</h2>
+  <div class="row" style="margin-top:6px">
+   <button class="primary" id="btnShare">1. Enregistrer sur le téléphone</button>
+   <button class="primary" id="btnSP">2. Déposer sur SharePoint</button>
+  </div>
+  <p class="note" id="spNote">1 : choisir « Enregistrer dans Fichiers ». 2 : se connecter avec le compte SNCF, puis Charger › Fichiers › vidéos et CSV de la roue.</p>
   <div class="row">
-   <button class="primary" id="btnShare">Envoyer les vidéos + le journal</button>
-   <button id="btnCsv">Télécharger le journal qualité (CSV)</button>
+   <button id="btnCsv">Télécharger le journal (CSV)</button>
    <button id="btnBack">Revenir à la caméra</button>
   </div>
   <div class="row"><button id="btnNew">Nouvelle roue</button></div>
@@ -243,6 +248,8 @@ body.blades #btnRedo{display:none}
   <label class="chk"><input type="checkbox" id="optExpert"> Afficher les mesures</label>
   <label class="chk"><input type="checkbox" id="optVoice"> Annonces vocales (« ralentir », « flou »…)</label>
   <label class="chk"><input type="checkbox" id="optShadow" checked> Signaler les ombres</label>
+  <label for="spLink">Lien du dossier SharePoint</label>
+  <input id="spLink" autocomplete="off" inputmode="url">
   <div id="sets"></div>
   <p class="note">Mesures en direct : <span id="live"></span></p>
   <div class="row"><button id="btnCalib">Recalibrer la netteté</button><button id="btnDefaults">Valeurs par défaut</button><button class="primary" id="btnClose">Fermer</button></div>
@@ -252,7 +259,7 @@ body.blades #btnRedo{display:none}
 <script>
 {
 const $ = id => document.getElementById(id);
-const VERSION = 'v0.7 · 01/12/2026';
+const VERSION = 'v0.9.1 · 09/12/2026';
 for (const e of document.querySelectorAll('.ver')) e.textContent = 'Version ' + VERSION;
 
 /* ---------- schémas ---------- */
@@ -267,19 +274,19 @@ const PASSES = [
  {id:'P1', short:'Entrée d\'air', kind:'tour', cells:36, svg:'top',
   sub:'Tour au-dessus de l\'ouverture.',
   hint:'Faire le tour, en visant dans l\'ouverture.',
-  steps:['Entrée d\'air vers le haut, téléphone incliné vers l\'intérieur.','Faire le tour lentement.']},
+  steps:['Cône (entrée d\'air) vers le haut, téléphone incliné vers l\'intérieur.','Faire le tour lentement.']},
  {id:'P2', short:'Aubes', kind:'blades', cells:11, svg:'blades',
-  sub:'Une aube après l\'autre, 1 s d\'arrêt sur chacune.',
-  hint:'Aube dans le cadre, 1 s d\'arrêt, puis la suivante.',
-  steps:['Aube dans le cadre, s\'arrêter 1 s : bip = validée.','Déplacer le téléphone vers la suivante. Erreur : « −1 aube ».']},
+  sub:'L\'arête de chaque aube, 1 s d\'arrêt sur chacune.',
+  hint:'Arête sur la ligne verte, 1 s d\'arrêt, puis l\'aube suivante.',
+  steps:['Arête de l\'aube sur la ligne, bien nette : ouverte, pliée, déformée ?','S\'arrêter 1 s : bip = validée, puis l\'aube suivante. Erreur : « −1 aube ».']},
  {id:'P3', short:'Périphérie', kind:'tour', cells:36, svg:'rim',
   sub:'Tour du bord, de profil.',
   hint:'Faire le tour, le bord dans la bande.',
-  steps:['Bord de profil dans la bande : anneau en haut, cône en bas.','Faire le tour lentement.']},
+  steps:['Bord de profil dans la bande : cône en haut, disque en bas.','Faire le tour lentement.']},
  {id:'P4', short:'Face arrière', kind:'tour', cells:36, svg:'back',
-  sub:'Roue retournée, tour du cône.',
-  hint:'Faire le tour du cône.',
-  steps:['Retourner la roue, cône vers le haut.','Faire le tour lentement.']}];
+  sub:'Roue retournée, tour du disque.',
+  hint:'Faire le tour du disque.',
+  steps:['Retourner la roue, disque vers le haut.','Faire le tour lentement.']}];
 $('passList').innerHTML = PASSES.map((p, k) => '<div class="pass">' + SV[p.svg] + '<div><b>' + (k+1) + '. ' + p.short + '</b><span>' + p.sub + '</span></div></div>').join('');
 
 
@@ -468,12 +475,15 @@ function drawOverlay() {
   const r = roiRect(g);
   if (r.shape === 'rect') {
     h += '<rect x="'+r.x+'" y="'+r.y+'" width="'+r.w+'" height="'+r.h+'" rx="10" fill="none" stroke="'+col+'" stroke-width="4"/>';
-    h += '<text x="'+g.cx+'" y="'+(r.y-10)+'" fill="#fff" font-size="15" font-weight="700" text-anchor="middle">Aube '+Math.min(11, PT().blade+1)+' dans le cadre</text>';
+    // l'arête de l'aube : la ligne à viser (matière différente, premier point contrôlé : ouverte, pliée, déformée)
+    h += '<line x1="'+(r.x+10)+'" y1="'+(r.y+r.h/2)+'" x2="'+(r.x+r.w-10)+'" y2="'+(r.y+r.h/2)+'" stroke="#22d37f" stroke-width="3"/>';
+    h += '<text x="'+(r.x+14)+'" y="'+(r.y+r.h/2-8)+'" fill="#22d37f" font-size="12" font-weight="700">arête</text>';
+    h += '<text x="'+g.cx+'" y="'+(r.y-10)+'" fill="#fff" font-size="15" font-weight="700" text-anchor="middle">Arête de l\'aube '+Math.min(11, PT().blade+1)+' sur la ligne</text>';
   } else if (r.shape === 'band') {
-    // le bord de la roue vu de profil : anneau en haut, cône en bas, jonctions des aubes entre les deux
+    // le bord de la roue vu de profil : cône en haut, disque en bas, aubes entre les deux
     h += '<rect x="'+r.x+'" y="'+r.y+'" width="'+r.w+'" height="'+r.h+'" rx="10" fill="none" stroke="'+col+'" stroke-width="4" stroke-dasharray="12 8"/>';
     for (const f of [0.15, 0.85]) h += '<line x1="'+(r.x+8)+'" y1="'+(r.y+r.h*f)+'" x2="'+(r.x+r.w-8)+'" y2="'+(r.y+r.h*f)+'" stroke="rgba(255,255,255,.7)" stroke-width="2"/>';
-    h += '<text x="'+(r.x+12)+'" y="'+(r.y+r.h*0.15-6)+'" fill="#fff" font-size="12">anneau</text><text x="'+(r.x+12)+'" y="'+(r.y+r.h*0.85+16)+'" fill="#fff" font-size="12">cône</text>';
+    h += '<text x="'+(r.x+12)+'" y="'+(r.y+r.h*0.15-6)+'" fill="#fff" font-size="12">cône</text><text x="'+(r.x+12)+'" y="'+(r.y+r.h*0.85+16)+'" fill="#fff" font-size="12">disque</text>';
     h += '<text x="'+g.cx+'" y="'+(r.y-10)+'" fill="#fff" font-size="15" font-weight="700" text-anchor="middle">Bord de la roue dans la bande</text>';
   } else {
     h += '<circle cx="'+g.cx+'" cy="'+g.cy+'" r="'+g.R+'" fill="none" stroke="'+col+'" stroke-width="3" stroke-dasharray="12 8"/>';
@@ -521,7 +531,7 @@ function buildUI() {
   const T = PT();
   $('hint').textContent = S.libre ? "Objet dans le cercle, bouger lentement."
     : !T.started && S.rec ? 'Arrêter, se placer pour : ' + pass().short + '.'
-    : !T.started ? (pass().kind === 'blades' ? 'Aube 1 dans le cadre, puis bouton rouge.' : 'Face au repère, puis bouton rouge.') : pass().hint;
+    : !T.started ? (pass().kind === 'blades' ? 'Arête de l\'aube 1 sur la ligne, puis bouton rouge.' : 'Face au repère, puis bouton rouge.') : pass().hint;
   const n = S.clips.length + (S.rec ? 1 : 0);
   $('info').textContent = n + ' vidéo' + (n > 1 ? 's' : '') + (S.libre ? '' : ' · capteur : ' + (gyroLive() ? 'gyroscope' : 'image'));
   drawOverlay(); drawPano();
@@ -773,6 +783,13 @@ $('endClips').addEventListener('click', e => { const b = e.target.closest('butto
 $('btnFinish').onclick = finish;
 for (const id of ['fbClear', 'fbHard', 'fbNote']) $(id).addEventListener('input', () => { S.feedback = {clear:$('fbClear').value, hard:$('fbHard').value, note:$('fbNote').value}; store.saveState(); });
 $('btnBack').onclick = () => { const k = S.T.findIndex(T => !T.done); if (!S.libre && k >= 0) S.cur = k; if (!S.stream) { openCam(); return; } syncRef(); show('cam'); buildUI(); if (!S.libre && !PT().started) openCard(); };
+/* dossier SharePoint de dépôt : par défaut, ou ?depot=<lien>, ou Réglages */
+const SP_DEFAULT = 'https://sncf.sharepoint.com/sites/ICCGroupesTournantsGrpO3652/Documents%20Partags/Forms/AllItems.aspx?id=%2Fsites%2FICCGroupesTournantsGrpO3652%2FDocuments%20Partags%2FProjet%20SNCF%2DESILV%20Analyse%20par%20imagerie%2F04%5FVid%C3%A9os%20terrain%20%28appli%29&viewid=26971637%2D024a%2D4272%2D824b%2Db34570d03561';
+let spLink = SP_DEFAULT;
+try { const q = new URLSearchParams(location.search).get('depot'); const ls = localStorage.getItem('dsa50.sp2'); if (q) { spLink = q; localStorage.setItem('dsa50.sp2', q); } else if (ls) spLink = ls; } catch (e) {}
+$('spLink').value = spLink;
+$('spLink').addEventListener('change', () => { spLink = $('spLink').value.trim() || SP_DEFAULT; $('spLink').value = spLink; try { localStorage.setItem('dsa50.sp2', spLink); } catch (e) {} });
+$('btnSP').onclick = () => { const a = document.createElement('a'); a.href = spLink; a.target = '_blank'; a.rel = 'noopener'; document.body.appendChild(a); a.click(); a.remove(); };
 $('btnShare').onclick = async () => {
   const files = S.clips.map(c => new File([c.blob], c.name, {type:c.blob.type || 'video/mp4'}));
   files.push(new File([csv()], 'roue_' + safe(S.wheel.serial) + '_qualite.csv', {type:'text/csv'}));
